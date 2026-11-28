@@ -886,7 +886,7 @@ export default function App() {
 
     setOcrState({
       loading: true,
-      stage: isPdf ? "pdf" : GEMINI_API_KEY ? "ai" : "ocr",
+      stage: isPdf ? "pdf" : "ai",
       progress: 0,
       fileName: file.name,
       statusMsg: "",
