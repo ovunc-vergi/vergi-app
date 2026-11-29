@@ -779,9 +779,14 @@ const [hasChosenLang, setHasChosenLang] = useState(
     },
   ]);
 
-  const [values, setValues] = useState({
+const [values, setValues] = useState({
     ...DEFAULT_VALUES,
-    ...(initialDraft?.values || {}),...(initialDraft?.values || {}),
+    ...(initialDraft?.values || {}),
+  });
+
+  const [optionalValues, setOptionalValues] = useState({
+    ...DEFAULT_OPTIONAL,
+    ...(initialDraft?.optionalValues || {}),
   });
 
   useEffect(() => {
