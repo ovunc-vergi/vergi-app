@@ -1122,7 +1122,11 @@ export default function App() {
       : ocrState.stage === "ai"
         ? t.aiScanning
         : t.ocrRunning(ocrState.progress);
-
+const langItems = [
+    { code: "tr", label: "Türkçe (TR)" },
+    { code: "en", label: "English (EN)" },
+    { code: "de", label: "Deutsch (DE)" },
+  ];
   return (
     <div
       style={{
