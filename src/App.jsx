@@ -815,6 +815,15 @@ const [values, setValues] = useState({
     values,
     optionalValues,
   ]);
+  useEffect(() => {
+    const handlePageShow = (event) => {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const handleResetDraft = () => {
     setHasChosenLang(false);
