@@ -588,7 +588,7 @@ function extractNumber(text) {
   return Number(match[1].replace(",", "."));
 }
 
-function buildAssistantReply(promptText, currentStep, numValues, numOptional, estimatedRefund, lang, onApplyValue, onApplyOptional) {
+function buildAssistantReply(promptText, currentStep, numValues, numOptional, estimatedRefund, lang, employmentProfile, onApplyValue, onApplyOptional) {
   const q = promptText.toLowerCase();
   const num = extractNumber(promptText);
 
@@ -735,7 +735,14 @@ function buildAssistantReply(promptText, currentStep, numValues, numOptional, es
     return "Yıl sonunda işvereninden aldığın Lohnsteuerbescheinigung belgesindeki Bruttoarbeitslohn (genellikle 3. satır) yıllık brüt maaşındır. ELSTER'de Anlage N Sayfa 1, Satır 6 ile eşleşir.";
   }
 
-  return `Şu an "${currentStep.title}" adımındasın. ${currentStep.hint} ELSTER karşılığı: ${currentStep.elsterRef}. Nadir durumlar için "Taşınma gideri 1200 euro", "Usta gideri 800 euro" veya "Kurzarbeit 1500 euro" da yazabilirsin (opsiyonel ek gelir: ${numOptional.extraEmployerIncome.toLocaleString("de-DE")} €).`;
+const profileLabel =
+    employmentProfile === "selfEmployed"
+      ? "Serbest / Ek gelir"
+      : employmentProfile === "both"
+        ? "Maaşlı + Ek gelir"
+        : "Maaşlı çalışan";
+
+  return `Profilin: ${profileLabel}. Şu an "${currentStep.title}" adımındasın. ${currentStep.hint} ELSTER karşılığı: ${currentStep.elsterRef}. Nadir durumlar için "Taşınma gideri 1200 euro", "Usta gideri 800 euro" veya "Kurzarbeit 1500 euro" da yazabilirsin (opsiyonel ek gelir: ${numOptional.extraEmployerIncome.toLocaleString("de-DE")} €).`;
 }
 
 export default function App() {
@@ -755,6 +762,7 @@ const [hasChosenLang, setHasChosenLang] = useState(
     typeof initialDraft?.stepIndex === "number" ? initialDraft.stepIndex : 0
   );
   const [showAllQuestions, setShowAllQuestions] = useState(false);
+  const [wizardStage, setWizardStage] = useState("questions"); // "questions" | "optional" | "summary"
   const [showOptionalSection, setShowOptionalSection] = useState(
     Boolean(initialDraft?.showOptionalSection)
   );
@@ -815,56 +823,13 @@ const [values, setValues] = useState({
     values,
     optionalValues,
   ]);
-  useEffect(() => {
-    const handlePageShow = (event) => {
-      if (event.persisted) {
-        window.location.reload();
-      }
-    };
-    window.addEventListener("pageshow", handlePageShow);
-    return () => window.removeEventListener("pageshow", handlePageShow);
-  }, []);
-  useEffect(() => {
-    const stage = !hasChosenLang
-      ? "lang"
-      : !employmentProfile
-        ? "profile"
-        : "app";
-
-    try {
-      const currentState = window.history.state;
-      if (!currentState || currentState.vergiStage !== stage) {
-        window.history.pushState({ vergiStage: stage }, "");
-      }
-    } catch {
-      // History API kısıtlamalarında sessizce geç
-    }
-  }, [hasChosenLang, employmentProfile]);
-
-  useEffect(() => {
-    const handlePopState = (event) => {
-      const nextStage = event.state?.vergiStage;
-      if (nextStage === "lang") {
-        setHasChosenLang(false);
-        setEmploymentProfile(null);
-      } else if (nextStage === "profile") {
-        setHasChosenLang(true);
-        setEmploymentProfile(null);
-      } else if (nextStage === "app") {
-        setHasChosenLang(true);
-        setEmploymentProfile((prev) => prev || "employee");
-      }
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
 
   const handleResetDraft = () => {
     setHasChosenLang(false);
     setEmploymentProfile(null);
     setStepIndex(0);
     setShowOptionalSection(false);
+    setWizardStage("questions");
     setValues({ ...DEFAULT_VALUES });
     setOptionalValues({ ...DEFAULT_OPTIONAL });
     setOcrState({
@@ -1063,13 +1028,14 @@ const [values, setValues] = useState({
     const trimmed = aiQuestion.trim();
     if (!trimmed) return;
 
-    const reply = buildAssistantReply(
+const reply = buildAssistantReply(
       trimmed,
       currentStep,
       numValues,
       numOptional,
       estimatedRefund,
       lang,
+      employmentProfile,
       updateValue,
       updateOptionalValue
     );
@@ -1561,6 +1527,7 @@ const langItems = [
                 onClick={() => {
                   setEmploymentProfile(item.id);
                   setStepIndex(0);
+                  setWizardStage("questions");
                 }}
                 style={{
                   textAlign: "left",
@@ -2114,7 +2081,7 @@ const langItems = [
               <strong>{ocrState.fileName}:</strong> {ocrState.statusMsg}
             </div>
           )}
-        </div>
+
 
           {hasDetectedBox && (
             <div
@@ -2168,6 +2135,7 @@ const langItems = [
               </div>
             </div>
           )}
+          </div>
         </div>
 
         <div style={cardStyle}>
@@ -2232,169 +2200,7 @@ const langItems = [
           </div>
         </div>
 
-        {!showAllQuestions ? (
-          <div style={{ ...cardStyle, padding: 24 }}>
-            <div style={{ fontSize: 13, color: "#2563eb", fontWeight: 700 }}>{currentStep.title}</div>
-            <div
-                style={{
-                  marginTop: 6,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color:
-                    (employmentProfile || "employee") === "employee"
-                      ? "#047857"
-                      : "#0f172a",
-                  backgroundColor:
-                    (employmentProfile || "employee") === "employee"
-                      ? "#ecfdf5"
-                      : "#f1f5f9",
-                  border:
-                    (employmentProfile || "employee") === "employee"
-                      ? "1px solid #a7f3d0"
-                      : "1px solid #cbd5e1",
-                  padding: "3px 9px",
-                  borderRadius: 999,
-                }}
-              >
-                <span>
-                  {lang === "en"
-                    ? `Profile: ${employmentProfile || "employee"}`
-                    : lang === "de"
-                      ? `Profil: ${employmentProfile || "employee"}`
-                      : `Profil: ${
-                          employmentProfile === "selfEmployed"
-                            ? "Serbest / Ek gelir"
-                            : employmentProfile === "both"
-                              ? "Maaşlı + Ek gelir"
-                              : "Maaşlı çalışan"
-                        }`}
-                </span>
-              </div>
-            <h2 style={{ ...headingStyle, margin: "8px 0", fontSize: 20, lineHeight: 1.35 }}>{currentStep.question}</h2>
-            <p style={{ margin: "0 0 16px", fontSize: 14, color: "#475569", lineHeight: 1.5 }}>{currentStep.hint}</p>
-
-            <input
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
-              value={values[currentStep.key]}
-              onChange={(e) => updateValue(currentStep.key, e.target.value)}
-              style={{ ...lightInputStyle, width: "100%", padding: 12, fontSize: 18, fontWeight: 600, boxSizing: "border-box" }}
-            />
-
-            <div style={{ marginTop: 10, fontSize: 12, color: "#64748b" }}>
-              {t.elsterMatch}: <strong>{currentStep.elsterRef}</strong>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  gap: 10,
-                  flexWrap: "wrap",
-                  marginBottom: 16,
-                  paddingBottom: 12,
-                  borderBottom: "1px solid #e2e8f0",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontWeight: 700,
-                      letterSpacing: "0.04em",
-                      color:
-                        (employmentProfile || "employee") === "employee"
-                          ? "#047857"
-                          : "#0f172a",
-                      backgroundColor:
-                        (employmentProfile || "employee") === "employee"
-                          ? "#ecfdf5"
-                          : "#f1f5f9",
-                      border:
-                        (employmentProfile || "employee") === "employee"
-                          ? "1px solid #a7f3d0"
-                          : "1px solid #cbd5e1",
-                      padding: "4px 10px",
-                      borderRadius: 999,
-                    }}
-                  >
-                    {lang === "en"
-                      ? `PROFILE: ${(employmentProfile || "employee").toUpperCase()}`
-                      : lang === "de"
-                        ? `PROFIL: ${(employmentProfile || "employee").toUpperCase()}`
-                        : `PROFİL: ${
-                            employmentProfile === "selfEmployed"
-                              ? "SERBEST / EK GELİR"
-                              : employmentProfile === "both"
-                                ? "MAAŞLI + EK GELİR"
-                                : "MAAŞLI ÇALIŞAN"
-                          }`}
-                  </span>
-                </div>
-
-                <span
-                  className="tabular-nums"
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 700,
-                    color: "#475569",
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
-                  {t.steps.length}{" "}
-                  {lang === "en" ? "steps" : lang === "de" ? "Schritte" : "adım"}
-                </span>
-              </div>
-              <button
-                type="button"
-                disabled={stepIndex === 0}
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-                style={{
-                  padding: "10px 18px",
-                  borderRadius: 10,
-                  border: "1px solid #cbd5e1",
-                  backgroundColor: "#ffffff",
-                  color: "#111827",
-                  fontWeight: 600,
-                  cursor: stepIndex === 0 ? "not-allowed" : "pointer",
-                  opacity: stepIndex === 0 ? 0.5 : 1,
-                }}
-              >
-                {t.back}
-              </button>
-
-              <button
-                type="button"
-                disabled={stepIndex === t.steps.length - 1}
-                onClick={() => setStepIndex((i) => Math.min(t.steps.length - 1, i + 1))}
-                style={{
-                  padding: "10px 20px",
-                  borderRadius: 10,
-                  border: "none",
-                  backgroundColor: stepIndex === t.steps.length - 1 ? "#94a3b8" : "#16a34a",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  cursor: stepIndex === t.steps.length - 1 ? "not-allowed" : "pointer",
-                }}
-              >
-                {t.next}
-              </button>
-            </div>
-          </div>
-        ) : (
+{showAllQuestions ? (
           <div style={cardStyle}>
             {t.steps.map((s) => (
               <label key={s.key} style={{ display: "block", marginBottom: 14, fontSize: 14 }}>
@@ -2410,175 +2216,346 @@ const langItems = [
               </label>
             ))}
           </div>
-        )}
+        ) : wizardStage === "questions" ? (
+          <>
+            <div style={{ ...cardStyle, padding: 24 }}>
+              <div style={{ fontSize: 13, color: "#2563eb", fontWeight: 700 }}>{currentStep.title}</div>
+              <h2 style={{ ...headingStyle, margin: "8px 0", fontSize: 20, lineHeight: 1.35 }}>{currentStep.question}</h2>
+              <p style={{ margin: "0 0 16px", fontSize: 14, color: "#475569", lineHeight: 1.5 }}>{currentStep.hint}</p>
 
-        <div style={{ ...cardStyle, backgroundColor: "#fffbeb", borderColor: "#fde68a" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <div>
-              <strong style={{ ...headingStyle, fontSize: 15 }}>{t.optTitle}</strong>
-              <div style={{ fontSize: 13, color: "#475569", marginTop: 2 }}>{t.optDesc}</div>
-            </div>
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={values[currentStep.key]}
+                onChange={(e) => updateValue(currentStep.key, e.target.value)}
+                style={{ ...lightInputStyle, width: "100%", padding: 12, fontSize: 18, fontWeight: 600, boxSizing: "border-box" }}
+              />
 
-            <button
-              type="button"
-              onClick={() => setShowOptionalSection((prev) => !prev)}
+<div
               style={{
-                padding: "8px 14px",
+                marginTop: 12,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                flexWrap: "wrap",
+                backgroundColor: "#f1f5f9",
+                border: "1px solid #cbd5e1",
                 borderRadius: 10,
-                border: "1px solid #d97706",
-                backgroundColor: "#ffffff",
-                color: "#92400e",
-                cursor: "pointer",
-                fontSize: 13,
-                fontWeight: 700,
+                padding: "6px 10px",
+                fontSize: 12,
+                color: "#334155",
               }}
             >
-              {showOptionalSection ? t.closeOpt : t.openOpt}
-            </button>
-          </div>
-
-          {showOptionalSection && (
-            <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
-              <label style={{ display: "block", fontSize: 14 }}>
-                <strong>{t.optExtraEmployer}</strong> — {t.optExtraEmployerHint}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={optionalValues.extraEmployerIncome}
-                  onChange={(e) => updateOptionalValue("extraEmployerIncome", e.target.value)}
-                  style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
-                />
-              </label>
-
-              <label style={{ display: "block", fontSize: 14 }}>
-                <strong>{t.optLohnersatz}</strong> — {t.optLohnersatzHint}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={optionalValues.lohnersatz}
-                  onChange={(e) => updateOptionalValue("lohnersatz", e.target.value)}
-                  style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
-                />
-              </label>
-
-              <label style={{ display: "block", fontSize: 14 }}>
-                <strong>{t.optMoving}</strong>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={optionalValues.movingCost}
-                  onChange={(e) => updateOptionalValue("movingCost", e.target.value)}
-                  style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
-                />
-              </label>
-
-              <label style={{ display: "block", fontSize: 14 }}>
-                <strong>{t.optHandwerker}</strong> — {t.optHandwerkerHint}
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={optionalValues.householdHandwerker}
-                  onChange={(e) => updateOptionalValue("householdHandwerker", e.target.value)}
-                  style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
-                />
-              </label>
-            </div>
-          )}
-        </div>
-
-        <div style={{ ...cardStyle, backgroundColor: "#eff6ff", borderColor: "#bfdbfe" }}>
-          <h3 style={{ ...headingStyle, marginTop: 0, color: "#1e3a8a", fontSize: 17 }}>{t.aiTitle}</h3>
-          <div style={{ maxHeight: 230, overflowY: "auto", marginBottom: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-            {aiMessages.map((m, idx) => (
-              <div
-                key={idx}
+              <span
                 style={{
-                  alignSelf: m.role === "user" ? "flex-end" : "flex-start",
-                  backgroundColor: m.role === "user" ? "#1d4ed8" : "#ffffff",
-                  color: m.role === "user" ? "#ffffff" : "#111827",
-                  padding: "10px 14px",
-                  borderRadius: 12,
-                  maxWidth: "85%",
-                  fontSize: 14,
-                  lineHeight: 1.45,
-                  border: m.role === "assistant" ? "1px solid #dbeafe" : "none",
-                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+                  fontSize: 10,
+                  fontWeight: 800,
+                  letterSpacing: "0.04em",
+                  color: "#1e3a8a",
+                  backgroundColor: "#dbeafe",
+                  border: "1px solid #93c5fd",
+                  padding: "2px 7px",
+                  borderRadius: 999,
                 }}
               >
-                {m.text}
+                ELSTER
+              </span>
+              <span>
+                {t.elsterMatch}: <strong style={{ color: "#0f172a" }}>{currentStep.elsterRef}</strong>
+              </span>
+            </div>
+
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}>
+                <button
+                  type="button"
+                  disabled={stepIndex === 0}
+                  onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+                  style={{
+                    padding: "10px 18px",
+                    borderRadius: 10,
+                    border: "1px solid #cbd5e1",
+                    backgroundColor: "#ffffff",
+                    color: "#111827",
+                    fontWeight: 600,
+                    cursor: stepIndex === 0 ? "not-allowed" : "pointer",
+                    opacity: stepIndex === 0 ? 0.5 : 1,
+                  }}
+                >
+                  {t.back}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (stepIndex < t.steps.length - 1) {
+                      setStepIndex((i) => i + 1);
+                    } else {
+                      setWizardStage("optional");
+                    }
+                  }}
+                  style={{
+                    padding: "10px 20px",
+                    borderRadius: 10,
+                    border: "none",
+                    backgroundColor: "#059669",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  {stepIndex === t.steps.length - 1
+                    ? lang === "en"
+                      ? "Continue to Optional Cases →"
+                      : lang === "de"
+                        ? "Weiter zu Sonderfällen →"
+                        : "Opsiyonel Durumlara Geç →"
+                    : t.next}
+                </button>
               </div>
-            ))}
+            </div>
+
+            <div style={cardStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#334155" }}>
+                  {t.stepCounter(stepIndex + 1, t.steps.length)}
+                </span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#059669" }}>
+                  {t.progressLabel(progressPct)}
+                </span>
+              </div>
+
+              <div
+                style={{
+                  width: "100%",
+                  height: 10,
+                  backgroundColor: "#e2e8f0",
+                  borderRadius: 999,
+                  overflow: "hidden",
+                  marginBottom: 12,
+                }}
+              >
+                <div
+                  style={{
+                    width: `${progressPct}%`,
+                    height: "100%",
+                    background: "linear-gradient(90deg, #0f172a 0%, #059669 100%)",
+                    borderRadius: 999,
+                    transition: "width 0.25s ease",
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {t.steps.map((s, idx) => {
+                  const isCurrent = idx === stepIndex;
+                  const isDone = idx < stepIndex;
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => {
+                        setWizardStage("questions");
+                        setStepIndex(idx);
+                      }}
+                      title={s.title}
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                        border: isCurrent ? "1px solid #059669" : "1px solid #e2e8f0",
+                        backgroundColor: isCurrent ? "#059669" : isDone ? "#dcfce7" : "#f8fafc",
+                        color: isCurrent ? "#ffffff" : isDone ? "#166534" : "#475569",
+                        fontSize: 12,
+                        fontWeight: isCurrent || isDone ? 700 : 500,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        ) : wizardStage === "optional" ? (
+          <div style={{ ...cardStyle, backgroundColor: "#fffbeb", borderColor: "#fde68a", padding: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <div>
+                <strong style={{ ...headingStyle, fontSize: 17 }}>{t.optTitle}</strong>
+                <div style={{ fontSize: 13, color: "#475569", marginTop: 4 }}>{t.optDesc}</div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowOptionalSection((prev) => !prev)}
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: 10,
+                  border: "1px solid #d97706",
+                  backgroundColor: "#ffffff",
+                  color: "#92400e",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                {showOptionalSection ? t.closeOpt : t.openOpt}
+              </button>
+            </div>
+
+            {showOptionalSection && (
+              <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
+                <label style={{ display: "block", fontSize: 14 }}>
+                  <strong>{t.optExtraEmployer}</strong> — {t.optExtraEmployerHint}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={optionalValues.extraEmployerIncome}
+                    onChange={(e) => updateOptionalValue("extraEmployerIncome", e.target.value)}
+                    style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
+                  />
+                </label>
+
+                <label style={{ display: "block", fontSize: 14 }}>
+                  <strong>{t.optLohnersatz}</strong> — {t.optLohnersatzHint}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={optionalValues.lohnersatz}
+                    onChange={(e) => updateOptionalValue("lohnersatz", e.target.value)}
+                    style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
+                  />
+                </label>
+
+                <label style={{ display: "block", fontSize: 14 }}>
+                  <strong>{t.optMoving}</strong>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={optionalValues.movingCost}
+                    onChange={(e) => updateOptionalValue("movingCost", e.target.value)}
+                    style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
+                  />
+                </label>
+
+                <label style={{ display: "block", fontSize: 14 }}>
+                  <strong>{t.optHandwerker}</strong> — {t.optHandwerkerHint}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0"
+                    value={optionalValues.householdHandwerker}
+                    onChange={(e) => updateOptionalValue("householdHandwerker", e.target.value)}
+                    style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
+                  />
+                </label>
+              </div>
+            )}
+
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginTop: 22 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setStepIndex(t.steps.length - 1);
+                  setWizardStage("questions");
+                }}
+                style={{
+                  padding: "10px 18px",
+                  borderRadius: 10,
+                  border: "1px solid #cbd5e1",
+                  backgroundColor: "#ffffff",
+                  color: "#111827",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                {t.back}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setWizardStage("summary")}
+                style={{
+                  padding: "10px 20px",
+                  borderRadius: 10,
+                  border: "none",
+                  backgroundColor: "#059669",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {lang === "en"
+                  ? "Show ELSTER Cheat Sheet →"
+                  : lang === "de"
+                    ? "ELSTER-Spickzettel anzeigen →"
+                    : "ELSTER Kopya Kağıdını Göster →"}
+              </button>
+            </div>
           </div>
+        ) : (
+          <div style={cardStyle}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
+              <h3 style={{ ...headingStyle, margin: 0, fontSize: 17 }}>{t.elsterSummaryTitle}</h3>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setWizardStage("optional")}
+                  style={{
+                    padding: "7px 13px",
+                    borderRadius: 10,
+                    border: "1px solid #cbd5e1",
+                    backgroundColor: "#ffffff",
+                    color: "#0f172a",
+                    cursor: "pointer",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  {t.back}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  style={{
+                    padding: "7px 13px",
+                    borderRadius: 10,
+                    border: "1px solid #cbd5e1",
+                    backgroundColor: "#f8fafc",
+                    color: "#111827",
+                    cursor: "pointer",
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  {copied ? t.copiedBtn : t.copyBtn}
+                </button>
+              </div>
+            </div>
 
-          <form onSubmit={handleAskAi} style={{ display: "flex", gap: 8 }}>
-            <input
-              type="text"
-              placeholder={t.aiPlaceholder}
-              value={aiQuestion}
-              onChange={(e) => setAiQuestion(e.target.value)}
-              style={{ ...lightInputStyle, flex: 1 }}
-            />
-            <button
-              type="submit"
-              style={{
-                padding: "10px 18px",
-                borderRadius: 10,
-                border: "none",
-                backgroundColor: "#2563eb",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
-              {t.askBtn}
-            </button>
-          </form>
-        </div>
-
-        <div style={cardStyle}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 12 }}>
-            <h3 style={{ ...headingStyle, margin: 0, fontSize: 17 }}>{t.elsterSummaryTitle}</h3>
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              style={{
-                padding: "7px 13px",
-                borderRadius: 10,
-                border: "1px solid #cbd5e1",
-                backgroundColor: "#f8fafc",
-                color: "#111827",
-                cursor: "pointer",
-                fontSize: 13,
-                fontWeight: 600,
-              }}
-            >
-              {copied ? t.copiedBtn : t.copyBtn}
-            </button>
-          </div>
-
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-            <thead>
-              <tr style={{ borderBottom: "2px solid #e2e8f0", textAlign: "left", color: "#334155" }}>
-                <th style={{ padding: "9px 6px" }}>{t.colArea}</th>
-                <th style={{ padding: "9px 6px" }}>{t.colDesc}</th>
-                <th style={{ padding: "9px 6px", textAlign: "right" }}>{t.colVal}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {elsterRows.map((row) => (
-                <tr key={row.form} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  <td style={{ padding: "11px 6px", fontWeight: 700, color: "#0f172a" }}>{row.form}</td>
-                  <td style={{ padding: "11px 6px", color: "#475569" }}>{row.label}</td>
-                  <td style={{ padding: "11px 6px", textAlign: "right", fontWeight: 700, color: "#0f172a" }}>{row.value}</td>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+              <thead>
+                <tr style={{ borderBottom: "2px solid #e2e8f0", textAlign: "left", color: "#334155" }}>
+                  <th style={{ padding: "9px 6px" }}>{t.colArea}</th>
+                  <th style={{ padding: "9px 6px" }}>{t.colDesc}</th>
+                  <th style={{ padding: "9px 6px", textAlign: "right" }}>{t.colVal}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {elsterRows.map((row) => (
+                  <tr key={row.form} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                    <td style={{ padding: "11px 6px", fontWeight: 700, color: "#0f172a" }}>{row.form}</td>
+                    <td style={{ padding: "11px 6px", color: "#475569" }}>{row.label}</td>
+                    <td style={{ padding: "11px 6px", textAlign: "right", fontWeight: 700, color: "#0f172a" }}>{row.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         <div
           style={{
