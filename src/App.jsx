@@ -1135,12 +1135,15 @@ export default function App() {
     >
       <div style={{ maxWidth: 780, margin: "0 auto", display: "grid", gap: 18 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ display: "inline-flex", border: "1px solid #cbd5e1", borderRadius: 12, overflow: "hidden", backgroundColor: "#ffffff", boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)" }}>
-            {[
-              { code: "tr", label: "Türkçe (TR)" },
-              { code: "en", label: "English (EN)" },
-              { code: "de", label: "Deutsch (DE)" },
-            ].map((item) => {
+         <div
+            style={{
+              display: "inline-flex",
+              borderRadius: 10,
+              overflow: "hidden",
+              border: "1px solid #cbd5e1",
+            }}
+          >
+            {langItems.map((item) => {
               const active = lang === item.code;
               return (
                 <button
@@ -1154,7 +1157,7 @@ export default function App() {
                     fontSize: 13,
                     fontWeight: active ? 700 : 500,
                     backgroundColor: active ? "#1d4ed8" : "#ffffff",
-                    color: active ? "#ffffff" : "#111827",
+                    color: active ? "#ffffff" : "#0f172a",
                     transition: "background-color 0.15s ease",
                   }}
                 >
@@ -1165,7 +1168,19 @@ export default function App() {
           </div>
 
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, color: "#475569", fontWeight: 500 }}>{t.draftSaved}</span>
+            <span
+              style={{
+                fontSize: 12,
+                color: "#047857",
+                backgroundColor: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                padding: "5px 10px",
+                borderRadius: 999,
+                fontWeight: 600,
+              }}
+            >
+              {t.draftSaved}
+            </span>
 
             <button
               type="button"
@@ -1174,8 +1189,8 @@ export default function App() {
                 padding: "8px 12px",
                 cursor: "pointer",
                 borderRadius: 10,
-                border: "1px solid #fecaca",
-                backgroundColor: "#fff5f5",
+                border: "1px solid #e2e8f0",
+                backgroundColor: "#ffffff",
                 color: "#b91c1c",
                 fontSize: 12,
                 fontWeight: 600,
@@ -1192,11 +1207,10 @@ export default function App() {
                 cursor: "pointer",
                 borderRadius: 10,
                 border: "1px solid #cbd5e1",
-                backgroundColor: "#ffffff",
-                color: "#111827",
+                backgroundColor: "#f8fafc",
+                color: "#0f172a",
                 fontSize: 13,
                 fontWeight: 600,
-                boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)",
               }}
             >
               {showAllQuestions ? t.singleStep : t.showAll}
@@ -1204,59 +1218,133 @@ export default function App() {
           </div>
         </div>
 
-        <div
+
+<div
           style={{
             ...cardStyle,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            gap: 16,
+            gap: 20,
             flexWrap: "wrap",
           }}
         >
           <div style={{ maxWidth: 460 }}>
-            <h1 style={{ ...headingStyle, margin: 0, fontSize: 26, letterSpacing: "-0.02em" }}>{t.title}</h1>
-            <p style={{ margin: "6px 0 0", color: "#475569", fontSize: 14, lineHeight: 1.5 }}>{t.subtitle}</p>
+            <h1
+              style={{
+                ...headingStyle,
+                margin: 0,
+                fontSize: 26,
+                letterSpacing: "-0.02em",
+                color: "#0f172a",
+              }}
+            >
+              {t.title}
+            </h1>
+            <p
+              style={{
+                margin: "6px 0 0",
+                color: "#475569",
+                fontSize: 14,
+                lineHeight: 1.5,
+              }}
+            >
+              {t.subtitle}
+            </p>
           </div>
 
           <div
+            className="tabular-nums"
             style={{
               background: "linear-gradient(135deg, #ecfdf5 0%, #dcfce7 100%)",
               border: "1px solid #86efac",
               borderRadius: 14,
               padding: "14px 20px",
-              minWidth: 220,
+              minWidth: 230,
+              fontVariantNumeric: "tabular-nums",
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 600, color: "#166534" }}>{t.refundLabel}</div>
-            <div style={{ fontSize: 32, fontWeight: 800, color: "#15803d", marginTop: 2 }}>
-              +{estimatedRefund.toLocaleString("de-DE")} €
+            <div style={{ fontSize: 12, fontWeight: 600, color: "#166534" }}>
+              {t.refundLabel}
             </div>
-            <div style={{ fontSize: 12, color: "#334155", marginTop: 4 }}>
-              {t.deductionShort}: <strong>{Math.round(totalDeduction).toLocaleString("de-DE")} €</strong> · {t.paidTaxShort}:{" "}
-              <strong>{numValues.lohnsteuer.toLocaleString("de-DE")} €</strong>
+            <div
+              style={{
+                fontSize: 32,
+                fontWeight: 800,
+                color: "#15803d",
+                marginTop: 2,
+                lineHeight: 1.15,
+              }}
+            >
+              {estimatedRefund >= 0 ? "+" : ""}
+              {estimatedRefund.toLocaleString("de-DE")} €
+            </div>
+            <div
+              style={{
+                fontSize: 12,
+                color: "#334155",
+                marginTop: 6,
+                display: "flex",
+                flexDirection: "column",
+                gap: 2,
+              }}
+            >
+              <div>
+                {t.deductionShort}:{" "}
+                <strong>{Math.round(totalDeduction).toLocaleString("de-DE")} €</strong>
+              </div>
+              <div>
+                Lohnsteuer:{" "}
+                <strong>{numValues.lohnsteuer.toLocaleString("de-DE")} €</strong>
+              </div>
             </div>
           </div>
         </div>
 
-        <div style={cardStyle}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+<div style={cardStyle}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 16,
+              flexWrap: "wrap",
+            }}
+          >
             <div>
-              <strong style={{ ...headingStyle, fontSize: 15 }}>{t.docTitle}</strong>
-              <div style={{ fontSize: 13, color: "#475569", marginTop: 3 }}>{t.docDesc}</div>
+              <strong
+                style={{
+                  ...headingStyle,
+                  fontSize: 15,
+                  color: "#0f172a",
+                }}
+              >
+                {t.docTitle}
+              </strong>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: "#475569",
+                  marginTop: 3,
+                  lineHeight: 1.45,
+                }}
+              >
+                {t.docDesc}
+              </div>
             </div>
 
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
               <label
                 style={{
-                  padding: "9px 13px",
+                  padding: "9px 14px",
                   borderRadius: 10,
                   border: "1px solid #cbd5e1",
-                  backgroundColor: "#f8fafc",
-                  color: "#111827",
+                  backgroundColor: "#ffffff",
+                  color: "#0f172a",
                   cursor: ocrState.loading ? "wait" : "pointer",
                   fontSize: 13,
                   fontWeight: 600,
+                  boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
                 }}
               >
                 {t.selectFile}
@@ -1277,11 +1365,12 @@ export default function App() {
                   padding: "9px 14px",
                   borderRadius: 10,
                   border: "none",
-                  backgroundColor: "#0f766e",
+                  backgroundColor: "#1d4ed8",
                   color: "#ffffff",
                   cursor: ocrState.loading ? "wait" : "pointer",
                   fontSize: 13,
-                  fontWeight: 700,
+                  fontWeight: 600,
+                  boxShadow: "0 1px 2px rgba(29, 78, 216, 0.25)",
                 }}
               >
                 {t.fillSample}
@@ -1290,13 +1379,27 @@ export default function App() {
           </div>
 
           {ocrState.loading && (
-            <div style={{ marginTop: 12, fontSize: 13, fontWeight: 600, color: "#1d4ed8", backgroundColor: "#eff6ff", padding: "9px 12px", borderRadius: 10 }}>
+            <div
+              className="tabular-nums"
+              style={{
+                marginTop: 12,
+                fontSize: 13,
+                fontWeight: 600,
+                color: "#1d4ed8",
+                backgroundColor: "#eff6ff",
+                border: "1px solid #bfdbfe",
+                padding: "9px 12px",
+                borderRadius: 10,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
               {loadingMessage} ({ocrState.fileName})
             </div>
           )}
 
           {!ocrState.loading && ocrState.statusMsg && (
             <div
+              className="tabular-nums"
               style={{
                 marginTop: 12,
                 fontSize: 12,
@@ -1305,11 +1408,14 @@ export default function App() {
                 border: `1px solid ${ocrState.isError ? "#fde68a" : "#a7f3d0"}`,
                 padding: "9px 12px",
                 borderRadius: 10,
+                lineHeight: 1.45,
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               <strong>{ocrState.fileName}:</strong> {ocrState.statusMsg}
             </div>
           )}
+        </div>
 
           {hasDetectedBox && (
             <div
@@ -1683,6 +1789,6 @@ export default function App() {
           <strong style={{ color: "#0f172a" }}>{t.disclaimerTitle}:</strong> {t.disclaimerText}
         </div>
       </div>
-    </div>
-  );
+);
+
 }
