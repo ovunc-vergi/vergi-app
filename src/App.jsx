@@ -1632,6 +1632,65 @@ const langItems = [
           </div>
 
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            {(() => {
+              const profileLabels = {
+                tr: {
+                  employee: "Maaşlı çalışan",
+                  selfEmployed: "Serbest / Ek gelir",
+                  both: "Maaşlı + Ek gelir",
+                  change: "Profili değiştir",
+                },
+                en: {
+                  employee: "Employee",
+                  selfEmployed: "Self-employed / Side",
+                  both: "Employee + Side",
+                  change: "Change profile",
+                },
+                de: {
+                  employee: "Angestellt",
+                  selfEmployed: "Selbstständig / Neben",
+                  both: "Angestellt + Neben",
+                  change: "Profil ändern",
+                },
+              };
+              const pl = profileLabels[lang] || profileLabels.tr;
+              const activeLabel =
+                pl[employmentProfile] || pl.employee;
+
+              return (
+                <>
+                  <span
+                    style={{
+                      fontSize: 12,
+                      color: "#1e293b",
+                      backgroundColor: "#e2e8f0",
+                      border: "1px solid #cbd5e1",
+                      padding: "5px 10px",
+                      borderRadius: 999,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {activeLabel}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEmploymentProfile(null)}
+                    style={{
+                      fontSize: 12,
+                      color: "#0f172a",
+                      backgroundColor: "#ffffff",
+                      border: "1px solid #cbd5e1",
+                      padding: "5px 10px",
+                      borderRadius: 999,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {pl.change}
+                  </button>
+                </>
+              );
+            })()}
             <span
               style={{
                 fontSize: 12,
@@ -1764,6 +1823,138 @@ const langItems = [
             </div>
           </div>
         </div>
+        {(() => {
+            const profileFocus = {
+              tr: {
+                employee: {
+                  badge: "MAAŞLI ODAK",
+                  text: "Lohnsteuerbescheinigung (Brüt & Lohnsteuer) ile işe gidiş yolu, ev ofisi ve iş ekipmanı kesintileri öne çıkarılır.",
+                  action: null,
+                },
+                selfEmployed: {
+                  badge: "SERBEST / EK GELİR",
+                  text: "Serbest meslek veya ticari faaliyet / ek gelir kalemleri ve opsiyonel alanlar için hızlı erişim aktif.",
+                  action: "Ek / Opsiyonel Alanları Göster",
+                },
+                both: {
+                  badge: "HİBRİT ODAK",
+                  text: "Bordrolu maaş verileri ile ek işveren / ek gelir ve nadir durum kalemleri birlikte ele alınır.",
+                  action: "Ek / Opsiyonel Alanları Göster",
+                },
+              },
+              en: {
+                employee: {
+                  badge: "EMPLOYEE FOCUS",
+                  text: "Focused on Lohnsteuerbescheinigung figures alongside commute, home office, and work equipment deductions.",
+                  action: null,
+                },
+                selfEmployed: {
+                  badge: "SIDE / SELF-EMPLOYED",
+                  text: "Tailored for side or self-employed income items with quick access to optional fields.",
+                  action: "Show Optional / Extra Fields",
+                },
+                both: {
+                  badge: "HYBRID FOCUS",
+                  text: "Combines salaried employment figures with additional employer, side income, and special cases.",
+                  action: "Show Optional / Extra Fields",
+                },
+              },
+              de: {
+                employee: {
+                  badge: "FOKUS ANGESTELLT",
+                  text: "Schwerpunkt auf Lohnsteuerbescheinigung sowie Pendlerpauschale, Homeoffice und Arbeitsmitteln.",
+                  action: null,
+                },
+                selfEmployed: {
+                  badge: "FOKUS NEBENEINKÜNFTE",
+                  text: "Ausgelegt auf zusätzliche Einkünfte mit direktem Zugriff auf optionale Angaben.",
+                  action: "Optionale Felder anzeigen",
+                },
+                both: {
+                  badge: "FOKUS KOMBINIERT",
+                  text: "Verbindet Gehaltsdaten aus Angestelltentätigkeit mit zusätzlichen Einkünften und Sonderfällen.",
+                  action: "Optionale Felder anzeigen",
+                },
+              },
+            };
+
+            const activeKey = employmentProfile || "employee";
+            const langPack = profileFocus[lang] || profileFocus.tr;
+            const info = langPack[activeKey] || langPack.employee;
+
+            return (
+              <div
+                style={{
+                  ...cardStyle,
+                  padding: "14px 18px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  backgroundColor: "#f8fafc",
+                  border: "1px solid #cbd5e1",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                    flex: "1 1 360px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      color: activeKey === "employee" ? "#047857" : "#1d4ed8",
+                      backgroundColor:
+                        activeKey === "employee" ? "#ecfdf5" : "#eff6ff",
+                      border:
+                        activeKey === "employee"
+                          ? "1px solid #a7f3d0"
+                          : "1px solid #bfdbfe",
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                    }}
+                  >
+                    {info.badge}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 13,
+                      color: "#334155",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {info.text}
+                  </span>
+                </div>
+
+                {info.action && !showOptionalSection && (
+                  <button
+                    type="button"
+                    onClick={() => setShowOptionalSection(true)}
+                    style={{
+                      padding: "7px 12px",
+                      borderRadius: 10,
+                      border: "1px solid #93c5fd",
+                      backgroundColor: "#ffffff",
+                      color: "#1d4ed8",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {info.action}
+                  </button>
+                )}
+              </div>
+            );
+          })()}
 
 <div style={cardStyle}>
           <div
@@ -2000,6 +2191,44 @@ const langItems = [
         {!showAllQuestions ? (
           <div style={{ ...cardStyle, padding: 24 }}>
             <div style={{ fontSize: 13, color: "#2563eb", fontWeight: 700 }}>{currentStep.title}</div>
+            <div
+                style={{
+                  marginTop: 6,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  color:
+                    (employmentProfile || "employee") === "employee"
+                      ? "#047857"
+                      : "#0f172a",
+                  backgroundColor:
+                    (employmentProfile || "employee") === "employee"
+                      ? "#ecfdf5"
+                      : "#f1f5f9",
+                  border:
+                    (employmentProfile || "employee") === "employee"
+                      ? "1px solid #a7f3d0"
+                      : "1px solid #cbd5e1",
+                  padding: "3px 9px",
+                  borderRadius: 999,
+                }}
+              >
+                <span>
+                  {lang === "en"
+                    ? `Profile: ${employmentProfile || "employee"}`
+                    : lang === "de"
+                      ? `Profil: ${employmentProfile || "employee"}`
+                      : `Profil: ${
+                          employmentProfile === "selfEmployed"
+                            ? "Serbest / Ek gelir"
+                            : employmentProfile === "both"
+                              ? "Maaşlı + Ek gelir"
+                              : "Maaşlı çalışan"
+                        }`}
+                </span>
+              </div>
             <h2 style={{ ...headingStyle, margin: "8px 0", fontSize: 20, lineHeight: 1.35 }}>{currentStep.question}</h2>
             <p style={{ margin: "0 0 16px", fontSize: 14, color: "#475569", lineHeight: 1.5 }}>{currentStep.hint}</p>
 
@@ -2017,6 +2246,74 @@ const langItems = [
             </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", marginTop: 22 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 10,
+                  flexWrap: "wrap",
+                  marginBottom: 16,
+                  paddingBottom: 12,
+                  borderBottom: "1px solid #e2e8f0",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      color:
+                        (employmentProfile || "employee") === "employee"
+                          ? "#047857"
+                          : "#0f172a",
+                      backgroundColor:
+                        (employmentProfile || "employee") === "employee"
+                          ? "#ecfdf5"
+                          : "#f1f5f9",
+                      border:
+                        (employmentProfile || "employee") === "employee"
+                          ? "1px solid #a7f3d0"
+                          : "1px solid #cbd5e1",
+                      padding: "4px 10px",
+                      borderRadius: 999,
+                    }}
+                  >
+                    {lang === "en"
+                      ? `PROFILE: ${(employmentProfile || "employee").toUpperCase()}`
+                      : lang === "de"
+                        ? `PROFIL: ${(employmentProfile || "employee").toUpperCase()}`
+                        : `PROFİL: ${
+                            employmentProfile === "selfEmployed"
+                              ? "SERBEST / EK GELİR"
+                              : employmentProfile === "both"
+                                ? "MAAŞLI + EK GELİR"
+                                : "MAAŞLI ÇALIŞAN"
+                          }`}
+                  </span>
+                </div>
+
+                <span
+                  className="tabular-nums"
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#475569",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {t.steps.length}{" "}
+                  {lang === "en" ? "steps" : lang === "de" ? "Schritte" : "adım"}
+                </span>
+              </div>
               <button
                 type="button"
                 disabled={stepIndex === 0}
