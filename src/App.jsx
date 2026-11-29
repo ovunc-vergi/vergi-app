@@ -824,6 +824,41 @@ const [values, setValues] = useState({
     window.addEventListener("pageshow", handlePageShow);
     return () => window.removeEventListener("pageshow", handlePageShow);
   }, []);
+  useEffect(() => {
+    const stage = !hasChosenLang
+      ? "lang"
+      : !employmentProfile
+        ? "profile"
+        : "app";
+
+    try {
+      const currentState = window.history.state;
+      if (!currentState || currentState.vergiStage !== stage) {
+        window.history.pushState({ vergiStage: stage }, "");
+      }
+    } catch {
+      // History API kısıtlamalarında sessizce geç
+    }
+  }, [hasChosenLang, employmentProfile]);
+
+  useEffect(() => {
+    const handlePopState = (event) => {
+      const nextStage = event.state?.vergiStage;
+      if (nextStage === "lang") {
+        setHasChosenLang(false);
+        setEmploymentProfile(null);
+      } else if (nextStage === "profile") {
+        setHasChosenLang(true);
+        setEmploymentProfile(null);
+      } else if (nextStage === "app") {
+        setHasChosenLang(true);
+        setEmploymentProfile((prev) => prev || "employee");
+      }
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const handleResetDraft = () => {
     setHasChosenLang(false);
