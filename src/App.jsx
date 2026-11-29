@@ -741,8 +741,15 @@ function buildAssistantReply(promptText, currentStep, numValues, numOptional, es
 export default function App() {
   const initialDraft = loadInitialDraft();
 
+const [hasChosenLang, setHasChosenLang] = useState(
+    Boolean(initialDraft?.hasChosenLang)
+  );
   const [lang, setLang] = useState(initialDraft?.lang || "tr");
   const t = TRANSLATIONS[lang] || TRANSLATIONS.tr;
+
+  const [employmentProfile, setEmploymentProfile] = useState(
+    initialDraft?.employmentProfile || null
+  );  
 
   const [stepIndex, setStepIndex] = useState(
     typeof initialDraft?.stepIndex === "number" ? initialDraft.stepIndex : 0
@@ -774,12 +781,7 @@ export default function App() {
 
   const [values, setValues] = useState({
     ...DEFAULT_VALUES,
-    ...(initialDraft?.values || {}),
-  });
-
-  const [optionalValues, setOptionalValues] = useState({
-    ...DEFAULT_OPTIONAL,
-    ...(initialDraft?.optionalValues || {}),
+    ...(initialDraft?.values || {}),...(initialDraft?.values || {}),
   });
 
   useEffect(() => {
@@ -787,7 +789,9 @@ export default function App() {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          hasChosenLang,
           lang,
+          employmentProfile,
           stepIndex,
           showOptionalSection,
           values,
@@ -797,9 +801,19 @@ export default function App() {
     } catch {
       // Storage kotaları veya özel modda sessizce geç
     }
-  }, [lang, stepIndex, showOptionalSection, values, optionalValues]);
+  }, [
+    hasChosenLang,
+    lang,
+    employmentProfile,
+    stepIndex,
+    showOptionalSection,
+    values,
+    optionalValues,
+  ]);
 
   const handleResetDraft = () => {
+    setHasChosenLang(false);
+    setEmploymentProfile(null);
     setStepIndex(0);
     setShowOptionalSection(false);
     setValues({ ...DEFAULT_VALUES });
@@ -1127,6 +1141,447 @@ const langItems = [
     { code: "en", label: "English (EN)" },
     { code: "de", label: "Deutsch (DE)" },
   ];
+  if (!hasChosenLang) {
+    const welcomeCards = [
+      {
+        code: "tr",
+        badge: "TR",
+        title: "Türkçe",
+        desc: "Almanya vergi iadesi tahmini ve ELSTER rehberi",
+      },
+      {
+        code: "en",
+        badge: "EN",
+        title: "English",
+        desc: "German tax refund estimator & ELSTER checklist",
+      },
+      {
+        code: "de",
+        badge: "DE",
+        title: "Deutsch",
+        desc: "Steuerrückerstattung schätzen & ELSTER-Übersicht",
+      },
+    ];
+
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          background:
+            "radial-gradient(circle at top right, rgba(5, 150, 105, 0.08), transparent 42%), linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
+          padding: "36px 16px",
+          fontFamily: "Inter, system-ui, -apple-system, sans-serif",
+          color: "#0f172a",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 760 }}>
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+              color: "#ffffff",
+              borderRadius: 20,
+              padding: "28px 32px",
+              boxShadow: "0 20px 45px -20px rgba(15, 23, 42, 0.45)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                fontSize: 12,
+                fontWeight: 600,
+                color: "#6ee7b7",
+                backgroundColor: "rgba(5, 150, 105, 0.16)",
+                border: "1px solid rgba(110, 231, 183, 0.28)",
+                padding: "5px 12px",
+                borderRadius: 999,
+              }}
+            >
+              <span>●</span>
+              <span>FINTECH TAX SUITE · DE</span>
+            </div>
+
+            <h1
+              style={{
+                margin: "14px 0 6px",
+                fontSize: 28,
+                fontWeight: 800,
+                letterSpacing: "-0.025em",
+                lineHeight: 1.2,
+              }}
+            >
+              Almanya Vergi İadesi Asistanı
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 14,
+                color: "#cbd5e1",
+                lineHeight: 1.55,
+                maxWidth: 560,
+              }}
+            >
+              Devam etmek için tercih ettiğin dili seç — tüm adımlar, belge
+              tarama rehberi ve ELSTER özet tablosu seçtiğin dilde açılır.
+            </p>
+          </div>
+
+          <div
+            style={{
+              marginTop: 18,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+              gap: 14,
+            }}
+          >
+            {welcomeCards.map((item) => {
+              const isSelected = lang === item.code;
+              return (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => {
+                    setLang(item.code);
+                    setHasChosenLang(true);
+                  }}
+                  style={{
+                    textAlign: "left",
+                    backgroundColor: "#ffffff",
+                    border: isSelected
+                      ? "2px solid #059669"
+                      : "1px solid #e2e8f0",
+                    borderRadius: 16,
+                    padding: "20px 18px",
+                    cursor: "pointer",
+                    boxShadow: "0 8px 24px -12px rgba(15, 23, 42, 0.12)",
+                    transition: "transform 0.15s ease, border-color 0.15s ease",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: "#059669",
+                        backgroundColor: "#ecfdf5",
+                        border: "1px solid #a7f3d0",
+                        padding: "4px 10px",
+                        borderRadius: 999,
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 16,
+                        color: "#0f172a",
+                        fontWeight: 700,
+                      }}
+                    >
+                      →
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: 14,
+                      fontSize: 17,
+                      fontWeight: 700,
+                      color: "#0f172a",
+                    }}
+                  >
+                    {item.title}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 6,
+                      fontSize: 13,
+                      color: "#475569",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    {item.desc}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!employmentProfile) {
+    const profileCopy = {
+      tr: {
+        tag: "ADIM 1 · ÇALIŞMA PROFİLİ",
+        changeLang: "← Dil Seçimi",
+        title: "Seni nasıl tanımlayalım?",
+        subtitle:
+          "Profiline göre yalnızca senin için anlamlı belge, kesinti ve beyan adımlarını öne çıkarırız.",
+        items: [
+          {
+            id: "employee",
+            badge: "ANGESTELLTE/R",
+            title: "Maaşlı çalışan",
+            desc: "Lohnsteuerbescheinigung ile yıllık gelir/stopaj, ev ofisi, işe gidiş yolu ve iş giderleri.",
+          },
+          {
+            id: "selfEmployed",
+            badge: "FREELANCE / GEWERBE",
+            title: "Serbest çalışan / Ek gelir",
+            desc: "Serbest meslek veya ticari faaliyet gelir/giderleri ve bireysel beyan akışı.",
+          },
+          {
+            id: "both",
+            badge: "HİBRİT PROFİL",
+            title: "Maaşlı + Ek gelir",
+            desc: "Hem bordrolu iş geliri hem de serbest çalışma / ek kazanç kalemlerinin birlikte değerlendirilmesi.",
+          },
+        ],
+      },
+      en: {
+        tag: "STEP 1 · WORK PROFILE",
+        changeLang: "← Language",
+        title: "How should we set up your return?",
+        subtitle:
+          "We tailor your flow so you only see relevant documents, deductions, and steps.",
+        items: [
+          {
+            id: "employee",
+            badge: "EMPLOYED",
+            title: "Employee",
+            desc: "Lohnsteuerbescheinigung income & tax withheld, home office, commute, and work expenses.",
+          },
+          {
+            id: "selfEmployed",
+            badge: "SELF-EMPLOYED",
+            title: "Self-employed / Side income",
+            desc: "Freelance or business income and expenses with dedicated filing guidance.",
+          },
+          {
+            id: "both",
+            badge: "HYBRID",
+            title: "Employee + Side income",
+            desc: "Combined view for salaried employment alongside freelance or secondary income.",
+          },
+        ],
+      },
+      de: {
+        tag: "SCHRITT 1 · PROFILWAHL",
+        changeLang: "← Sprache",
+        title: "Wie bist du steuerlich aktiv?",
+        subtitle:
+          "Wir passen den Ablauf an dein Profil an, damit nur passende Punkte erscheinen.",
+        items: [
+          {
+            id: "employee",
+            badge: "ANGESTELLT",
+            title: "Angestellte/r",
+            desc: "Lohnsteuerbescheinigung, Homeoffice, Pendlerpauschale und Werbungskosten.",
+          },
+          {
+            id: "selfEmployed",
+            badge: "SELBSTSTÄNDIG",
+            title: "Selbstständig / Nebeneinkünfte",
+            desc: "Freiberufliche oder gewerbliche Einnahmen und Ausgaben im Überblick.",
+          },
+          {
+            id: "both",
+            badge: "KOMBINIERT",
+            title: "Angestellt + Nebeneinkünfte",
+            desc: "Kombination aus Gehalt und zusätzlicher selbstständiger Tätigkeit.",
+          },
+        ],
+      },
+    };
+
+    const p = profileCopy[lang] || profileCopy.tr;
+
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          background:
+            "radial-gradient(circle at top right, rgba(5, 150, 105, 0.08), transparent 42%), linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
+          padding: "36px 16px",
+          fontFamily: "Inter, system-ui, -apple-system, sans-serif",
+          color: "#0f172a",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div style={{ width: "100%", maxWidth: 820 }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 12,
+              marginBottom: 14,
+              flexWrap: "wrap",
+            }}
+          >
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 700,
+                color: "#059669",
+                backgroundColor: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                padding: "5px 12px",
+                borderRadius: 999,
+              }}
+            >
+              {p.tag}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setHasChosenLang(false)}
+              style={{
+                padding: "7px 12px",
+                borderRadius: 10,
+                border: "1px solid #cbd5e1",
+                backgroundColor: "#ffffff",
+                color: "#0f172a",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {p.changeLang}
+            </button>
+          </div>
+
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+              color: "#ffffff",
+              borderRadius: 20,
+              padding: "26px 30px",
+              boxShadow: "0 20px 45px -20px rgba(15, 23, 42, 0.45)",
+            }}
+          >
+            <h1
+              style={{
+                margin: 0,
+                fontSize: 26,
+                fontWeight: 800,
+                letterSpacing: "-0.02em",
+              }}
+            >
+              {p.title}
+            </h1>
+            <p
+              style={{
+                margin: "8px 0 0",
+                fontSize: 14,
+                color: "#cbd5e1",
+                lineHeight: 1.5,
+              }}
+            >
+              {p.subtitle}
+            </p>
+          </div>
+
+          <div
+            style={{
+              marginTop: 18,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+              gap: 14,
+            }}
+          >
+            {p.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setEmploymentProfile(item.id);
+                  setStepIndex(0);
+                }}
+                style={{
+                  textAlign: "left",
+                  backgroundColor: "#ffffff",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 16,
+                  padding: "20px 18px",
+                  cursor: "pointer",
+                  boxShadow: "0 8px 24px -12px rgba(15, 23, 42, 0.12)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <span
+                    style={{
+                      display: "inline-block",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      letterSpacing: "0.04em",
+                      color: "#0f172a",
+                      backgroundColor: "#f1f5f9",
+                      border: "1px solid #e2e8f0",
+                      padding: "4px 9px",
+                      borderRadius: 8,
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+
+                  <div
+                    style={{
+                      marginTop: 12,
+                      fontSize: 17,
+                      fontWeight: 700,
+                      color: "#0f172a",
+                    }}
+                  >
+                    {item.title}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 6,
+                      fontSize: 13,
+                      color: "#475569",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    {item.desc}
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#059669",
+                  }}
+                >
+                  Seç ve devam et →
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       style={{
