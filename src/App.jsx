@@ -2138,67 +2138,7 @@ const langItems = [
           </div>
         </div>
 
-        <div style={cardStyle}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#334155" }}>
-              {t.stepCounter(stepIndex + 1, t.steps.length)}
-            </span>
-            <span style={{ fontSize: 13, fontWeight: 700, color: "#1d4ed8" }}>
-              {t.progressLabel(progressPct)}
-            </span>
-          </div>
 
-          <div
-            style={{
-              width: "100%",
-              height: 10,
-              backgroundColor: "#e2e8f0",
-              borderRadius: 999,
-              overflow: "hidden",
-              marginBottom: 12,
-            }}
-          >
-            <div
-              style={{
-                width: `${progressPct}%`,
-                height: "100%",
-                background: "linear-gradient(90deg, #2563eb 0%, #16a34a 100%)",
-                borderRadius: 999,
-                transition: "width 0.25s ease",
-              }}
-            />
-          </div>
-
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {t.steps.map((s, idx) => {
-              const isCurrent = idx === stepIndex && !showAllQuestions;
-              const isDone = idx < stepIndex;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => {
-                    setShowAllQuestions(false);
-                    setStepIndex(idx);
-                  }}
-                  title={s.title}
-                  style={{
-                    padding: "4px 10px",
-                    borderRadius: 999,
-                    border: isCurrent ? "1px solid #1d4ed8" : "1px solid #e2e8f0",
-                    backgroundColor: isCurrent ? "#1d4ed8" : isDone ? "#dcfce7" : "#f8fafc",
-                    color: isCurrent ? "#ffffff" : isDone ? "#166534" : "#475569",
-                    fontSize: 12,
-                    fontWeight: isCurrent || isDone ? 700 : 500,
-                    cursor: "pointer",
-                  }}
-                >
-                  {idx + 1}
-                </button>
-              );
-            })}
-          </div>
-        </div>
 
 {showAllQuestions ? (
           <div style={cardStyle}>
