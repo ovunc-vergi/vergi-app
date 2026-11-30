@@ -847,6 +847,59 @@ const [values, setValues] = useState({
     values,
     optionalValues,
   ]);
+  const isSyncingFromHashRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const parseHashState = () => {
+      const raw = window.location.hash.replace(/^#/, "");
+      if (!raw.startsWith("v=")) return null;
+      try {
+        const parsed = JSON.parse(decodeURIComponent(raw.slice(2)));
+        if (!parsed || typeof parsed !== "object") return null;
+        return parsed;
+      } catch {
+        return null;
+      }
+    };
+
+    const handleHashChange = () => {
+      const state = parseHashState();
+      if (!state) return;
+      isSyncingFromHashRef.current = true;
+      if (typeof state.hasChosenLang === "boolean") {
+        setHasChosenLang(state.hasChosenLang);
+      }
+      setEmploymentProfile(state.employmentProfile ?? null);
+      setWizardStage(state.wizardStage || "questions");
+      setStepIndex(typeof state.stepIndex === "number" ? state.stepIndex : 0);
+      setTimeout(() => {
+        isSyncingFromHashRef.current = false;
+      }, 0);
+    };
+
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasChosenLang) return;
+    if (isSyncingFromHashRef.current) return;
+
+    const payload = encodeURIComponent(
+      JSON.stringify({
+        hasChosenLang,
+        employmentProfile,
+        wizardStage,
+        stepIndex,
+      })
+    );
+    const nextHash = `#v=${payload}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }, [hasChosenLang, employmentProfile, wizardStage, stepIndex]);
 
   const handleResetDraft = () => {
     setHasChosenLang(false);
@@ -1044,28 +1097,54 @@ const [values, setValues] = useState({
   const rawTaxSaving = Math.round(totalDeduction * 0.3) + handwerkerCredit;
   const estimatedRefund = Math.max(0, Math.min(rawTaxSaving, numValues.lohnsteuer));
 
-  const activeSteps = useMemo(() => {
+const activeSteps = useMemo(() => {
     return t.steps.map((step, index) => {
-      if (employmentProfile === "selfEmployed" && index === 0) {
-        return {
-          ...step,
-          title: "Serbest / Ticari Yıllık Net veya Brüt Kazanç",
-          question:
-            "Serbest meslek veya ticari faaliyetinden (EÜR / Anlage S veya Anlage G) yıllık kazancın veya ciron kaç €?",
-          hint: "Gelir-gider (EÜR) hesabındaki kazanç/hasılat tutarını girebilirsin; gider kalemlerini sonraki adımlarda veya AI Asistan'da detaylandırabilirsin.",
-          elsterRef: "EÜR + Anlage S / Anlage G",
-        };
+      if (employmentProfile === "selfEmployed") {
+        if (index === 0) {
+          return {
+            ...step,
+            title: "Serbest / Ticari Yıllık Kazanç veya Ciro",
+            question:
+              "Serbest meslek veya ticari faaliyetinden (EÜR / Anlage S veya Anlage G) yıllık kazancın veya ciron kaç €?",
+            hint: "Gelir-gider (EÜR) hesabındaki kazanç/hasılat tutarını girebilirsin; gider kalemlerini sonraki adımlarda veya AI Asistan'da ekleyebilirsin.",
+            elsterRef: "EÜR + Anlage S / Anlage G",
+          };
+        }
+        if (index === 1) {
+          return {
+            ...step,
+            title: "Ödenen Peşin Vergi / Kesinti (Vorauszahlungen)",
+            question:
+              "İlgili vergi yılı için ödediğin peşin gelir vergisi (Einkommensteuer-Vorauszahlung) veya stopaj/kesinti toplamı kaç €?",
+            hint: "Serbest/ticari kazançta mahsup edilecek peşin vergi veya kesinti tutarını gir (yoksa 0 yazabilirsin).",
+            elsterRef: "Mantelbogen / EÜR — Peşin Vergi & Kesintiler",
+          };
+        }
       }
-      if (employmentProfile === "both" && index === 0) {
-        return {
-          ...step,
-          title: "Maaşlı Brüt + Ek / Serbest Kazanç",
-          question:
-            "Hibrit profilde ana Lohnsteuerbescheinigung brüt maaşın kaç €? (Ek/serbest gelirini AI Asistan veya Opsiyonel adımlarda ekleyebilirsin.)",
-          hint: "Hem maaş (Anlage N) hem de serbest/ek kazanç (EÜR / Anlage S-G) birlikte değerlendirilir.",
-          elsterRef: "Anlage N + EÜR / Anlage S-G",
-        };
+
+      if (employmentProfile === "both") {
+        if (index === 0) {
+          return {
+            ...step,
+            title: "Maaşlı Brüt + Ek / Serbest Kazanç",
+            question:
+              "Hibrit profilde ana Lohnsteuerbescheinigung brüt maaşın kaç €? (Ek/serbest gelirini AI Asistan veya Opsiyonel adımlarda ekleyebilirsin.)",
+            hint: "Hem maaş (Anlage N) hem de serbest/ek kazanç (EÜR / Anlage S-G) birlikte değerlendirilir.",
+            elsterRef: "Anlage N + EÜR / Anlage S-G",
+          };
+        }
+        if (index === 1) {
+          return {
+            ...step,
+            title: "Kesilen Lohnsteuer / Peşin Vergi",
+            question:
+              "Maaş bordro/belgesindeki kesilen Lohnsteuer (ve varsa ek peşin vergi) toplamı kaç €?",
+            hint: "İade veya ek ödeme hesabında ana referans kesilen vergi tutarıdır.",
+            elsterRef: "Anlage N — Sayfa 1, Satır 7 + EÜR/Vorauszahlung",
+          };
+        }
       }
+
       return step;
     });
   }, [t.steps, employmentProfile]);
