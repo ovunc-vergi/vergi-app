@@ -1130,6 +1130,26 @@ const activeSteps = useMemo(() => {
             elsterRef: "EÜR — Betriebsausgaben / Anlage S-G",
           };
         }
+        if (index === 3) {
+          return {
+            ...step,
+            title: "İş / Müşteri Ulaşım Mesafesi (km)",
+            question:
+              "Düzenli iş yeri veya müşteri ziyaretleri için tek yön ulaşım mesafen kaç km? (Yoksa 0 girebilirsin.)",
+            hint: "İş amaçlı yolculuklar ve düzenli faaliyet yeri giderleri EÜR kapsamında değerlendirilir.",
+            elsterRef: "EÜR — Fahrtkosten / Reisekosten",
+          };
+        }
+        if (index === 4) {
+          return {
+            ...step,
+            title: "İş / Seyahat Gün Sayısı",
+            question:
+              "Yıl içinde iş yeri veya müşteri ziyaretine gittiğin toplam gün sayısı kaç?",
+            hint: "Ulaşım ve seyahat gideri hesabı için gün sayısını gir (yoksa 0 yaz).",
+            elsterRef: "EÜR — Fahrtkosten / Reisekosten",
+          };
+        }
       }
 
       if (employmentProfile === "both") {
@@ -1161,6 +1181,26 @@ const activeSteps = useMemo(() => {
               "Evden çalışma (Homeoffice-Pauschale) veya serbest/ek işinle ilgili çalışma giderin ne kadar €?",
             hint: "Maaşlı işte evden çalışma günlerini ve varsa serbest/ek faaliyetteki çalışma giderini birlikte dikkate alabilirsin.",
             elsterRef: "Anlage N — Werbungskosten + EÜR / Anlage S-G",
+          };
+        }
+        if (index === 3) {
+          return {
+            ...step,
+            title: "İşe ve Müşteriye Ulaşım Mesafesi (km)",
+            question:
+              "Maaşlı iş yerine (veya düzenli ek iş noktasına) tek yön ulaşım mesafen kaç km?",
+            hint: "Maaşlı iş için Entfernungspauschale (Anlage N), ek/serbest iş yolculukları için EÜR gideri uygulanır.",
+            elsterRef: "Anlage N (Entfernungspauschale) + EÜR",
+          };
+        }
+        if (index === 4) {
+          return {
+            ...step,
+            title: "İş Yerine / Sahaya Gidilen Gün Sayısı",
+            question:
+              "Yıl içinde iş yerine veya saha/müşteri ziyaretine gittiğin toplam gün sayısı kaç?",
+            hint: "Evden çalıştığın günleri hariç tutarak fiilen gittiğin gün sayısını yaz.",
+            elsterRef: "Anlage N + EÜR — Fahrtkosten",
           };
         }
       }
