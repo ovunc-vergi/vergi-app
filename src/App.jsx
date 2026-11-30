@@ -636,6 +636,23 @@ function buildAssistantReply(promptText, currentStep, numValues, numOptional, es
     return "Kurzarbeitergeld, Elterngeld veya Krankengeld gibi ödemeler vergiden muaf olsa da kalan gelirin vergi dilimini etkileyebilir (Progressionsvorbehalt) ve bazı durumlarda beyanname verme zorunluluğu doğurabilir.";
   }
 
+  if (
+    q.includes("eür") ||
+    q.includes("serbest") ||
+    q.includes("freelance") ||
+    q.includes("gewerbe") ||
+    q.includes("ek gelir") ||
+    q.includes("yan gelir") ||
+    q.includes("neben") ||
+    q.includes("beyan")
+  ) {
+    if (employmentProfile === "selfEmployed") {
+      return "Serbest çalışan / ek gelir profilinde (ELSTER: EÜR + Anlage S serbest meslek veya Anlage G ticari kazanç) gelir-gider farkı üzerinden net kazanç (Gewinn) hesaplanır. İşle ilgili faturalı giderler (ekipman, yazılım, ulaşım, ofis/çalışma alanı) kazancı düşürür; ayrıca ek gelir tutarını 'Ek İşveren / İş Değişikliği' veya AI'a 'Ek gelir 3000 euro' yazarak notlandırabilirsin.";
+    }
+    if (employmentProfile === "both") {
+      return "Hibrit profilde (Maaşlı + Ek gelir) hem Lohnsteuerbescheinigung (Anlage N) hem de serbest/ek kazançların (EÜR + Anlage S / Anlage G) birlikte değerlendirilir. Yan gelirin belirli sınırları aşması veya ek gelir/ödenek durumları vergi beyannamesi verme zorunluluğu (Pflichtveranlagung) doğurabilir.";
+    }
+  }
   if (q.includes("taşınma") || q.includes("umzug")) {
     if (num !== null && num >= 0) {
       onApplyOptional("movingCost", String(Math.round(num)));
@@ -742,7 +759,14 @@ const profileLabel =
         ? "Maaşlı + Ek gelir"
         : "Maaşlı çalışan";
 
-  return `Profilin: ${profileLabel}. Şu an "${currentStep.title}" adımındasın. ${currentStep.hint} ELSTER karşılığı: ${currentStep.elsterRef}. Nadir durumlar için "Taşınma gideri 1200 euro", "Usta gideri 800 euro" veya "Kurzarbeit 1500 euro" da yazabilirsin (opsiyonel ek gelir: ${numOptional.extraEmployerIncome.toLocaleString("de-DE")} €).`;
+  const profileNote =
+    employmentProfile === "selfEmployed"
+      ? 'Serbest/ek gelir için "EÜR", "Anlage S / G" veya "Ek gelir 2500 euro" diye sorabilirsin.'
+      : employmentProfile === "both"
+        ? 'Hibrit profil için maaş adımlarının yanı sıra "Ek gelir 2500 euro", "Taşınma gideri 1200 euro" veya "Kurzarbeit 1500 euro" yazabilirsin.'
+        : 'Nadir durumlar için "Taşınma gideri 1200 euro", "Usta gideri 800 euro" veya "Kurzarbeit 1500 euro" da yazabilirsin.';
+
+  return `Profilin: ${profileLabel}. Şu an "${currentStep.title}" adımındasın. ${currentStep.hint} ELSTER karşılığı: ${currentStep.elsterRef}. ${profileNote} (opsiyonel ek gelir: ${numOptional.extraEmployerIncome.toLocaleString("de-DE")} €).`;
 }
 
 export default function App() {
