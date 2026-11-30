@@ -1044,8 +1044,34 @@ const [values, setValues] = useState({
   const rawTaxSaving = Math.round(totalDeduction * 0.3) + handwerkerCredit;
   const estimatedRefund = Math.max(0, Math.min(rawTaxSaving, numValues.lohnsteuer));
 
-  const currentStep = t.steps[stepIndex] || t.steps[0];
-  const progressPct = Math.round(((stepIndex + 1) / t.steps.length) * 100);
+  const activeSteps = useMemo(() => {
+    return t.steps.map((step, index) => {
+      if (employmentProfile === "selfEmployed" && index === 0) {
+        return {
+          ...step,
+          title: "Serbest / Ticari Yıllık Net veya Brüt Kazanç",
+          question:
+            "Serbest meslek veya ticari faaliyetinden (EÜR / Anlage S veya Anlage G) yıllık kazancın veya ciron kaç €?",
+          hint: "Gelir-gider (EÜR) hesabındaki kazanç/hasılat tutarını girebilirsin; gider kalemlerini sonraki adımlarda veya AI Asistan'da detaylandırabilirsin.",
+          elsterRef: "EÜR + Anlage S / Anlage G",
+        };
+      }
+      if (employmentProfile === "both" && index === 0) {
+        return {
+          ...step,
+          title: "Maaşlı Brüt + Ek / Serbest Kazanç",
+          question:
+            "Hibrit profilde ana Lohnsteuerbescheinigung brüt maaşın kaç €? (Ek/serbest gelirini AI Asistan veya Opsiyonel adımlarda ekleyebilirsin.)",
+          hint: "Hem maaş (Anlage N) hem de serbest/ek kazanç (EÜR / Anlage S-G) birlikte değerlendirilir.",
+          elsterRef: "Anlage N + EÜR / Anlage S-G",
+        };
+      }
+      return step;
+    });
+  }, [t.steps, employmentProfile]);
+
+  const currentStep = activeSteps[stepIndex] || activeSteps[0];
+  const progressPct = Math.round(((stepIndex + 1) / activeSteps.length) * 100);
 
   const handleAskAi = (e) => {
     e.preventDefault();
