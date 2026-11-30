@@ -1153,6 +1153,16 @@ const activeSteps = useMemo(() => {
             elsterRef: "Anlage N — Sayfa 1, Satır 7 + EÜR/Vorauszahlung",
           };
         }
+        if (index === 2) {
+          return {
+            ...step,
+            title: "Homeoffice / Çalışma Gideri (Maaş & Ek Gelir)",
+            question:
+              "Evden çalışma (Homeoffice-Pauschale) veya serbest/ek işinle ilgili çalışma giderin ne kadar €?",
+            hint: "Maaşlı işte evden çalışma günlerini ve varsa serbest/ek faaliyetteki çalışma giderini birlikte dikkate alabilirsin.",
+            elsterRef: "Anlage N — Werbungskosten + EÜR / Anlage S-G",
+          };
+        }
       }
 
       return step;
