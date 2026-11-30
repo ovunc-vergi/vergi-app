@@ -1120,6 +1120,16 @@ const activeSteps = useMemo(() => {
             elsterRef: "Mantelbogen / EÜR — Peşin Vergi & Kesintiler",
           };
         }
+        if (index === 2) {
+          return {
+            ...step,
+            title: "İş / Çalışma Alanı ve Evden Çalışma Giderleri (EÜR)",
+            question:
+              "Serbest veya ticari faaliyetin için çalışma odası/evden çalışma (Homeoffice-Pauschale) veya iş yeri giderin ne kadar €?",
+            hint: "Gelir-gider (EÜR) hesabında düşülebilecek çalışma alanı / evden çalışma giderini yazabilirsin.",
+            elsterRef: "EÜR — Betriebsausgaben / Anlage S-G",
+          };
+        }
       }
 
       if (employmentProfile === "both") {
