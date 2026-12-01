@@ -1180,6 +1180,26 @@ const activeSteps = useMemo(() => {
             elsterRef: "Anlage Kind + Mantelbogen (Außergewöhnliche Belastungen)",
           };
         }
+        if (index === 8) {
+          return {
+            ...step,
+            title: "Ek Giderler / Bağış / Opsiyonel Kontrol",
+            question:
+              "Bağış/yardım, mesleki dernek/aidat veya opsiyonel ekranda eklemek istediğin başka bir kalem var mı?",
+            hint: "İstersen 0 bırakarak devam edebilir ya da ek kalemleri sonraki opsiyonel adımda ve ELSTER özetinde detaylandırabilirsin.",
+            elsterRef: "Mantelbogen + EÜR — Özet & Opsiyonel",
+          };
+        }
+        if (index === 9) {
+          return {
+            ...step,
+            title: "ELSTER Beyanname Özeti ve Son Kontrol",
+            question:
+              "Serbest/ticari kazanç (EÜR / Anlage S-G) ve genel/özel gider (Mantelbogen) bilgilerin hazır mı?",
+            hint: "Tüm adımları tamamladığında sonuç özeti üzerinden opsiyonel ekranı ve ELSTER final ekranını kontrol edebilirsin.",
+            elsterRef: "ELSTER Final — EÜR + Anlage S-G + Mantelbogen",
+          };
+        }
       }
 
       if (employmentProfile === "both") {
@@ -1261,6 +1281,26 @@ const activeSteps = useMemo(() => {
               "Çocuk yardımı/bakım/kreş (Betreuungskosten / Anlage Kind) veya olağanüstü gider (Außergewöhnliche Belastungen) kapsamında dikkate alınacak tutar var mı?",
             hint: "Varsa ilgili çocuk/aile veya sağlık/bakım gideri bilgisini gir; yoksa 0 bırakarak sonraki adıma geçebilirsin.",
             elsterRef: "Anlage Kind + Mantelbogen (Außergewöhnliche Belastungen)",
+          };
+        }
+        if (index === 8) {
+          return {
+            ...step,
+            title: "Ek Giderler / Bağış / Opsiyonel Kontrol",
+            question:
+              "Bağış/yardım, mesleki dernek/aidat veya opsiyonel ekranda eklemek istediğin başka bir kalem var mı?",
+            hint: "İstersen 0 bırakarak devam edebilir ya da ek kalemleri sonraki opsiyonel adımda ve ELSTER özetinde detaylandırabilirsin.",
+            elsterRef: "Mantelbogen + Anlage N / EÜR — Özet & Opsiyonel",
+          };
+        }
+        if (index === 9) {
+          return {
+            ...step,
+            title: "ELSTER Beyanname Özeti ve Son Kontrol",
+            question:
+              "Maaş (Anlage N), serbest/ek faaliyet (EÜR / Anlage S-G) ve genel/özel gider (Mantelbogen) bilgilerin hazır mı?",
+            hint: "Tüm adımları tamamladığında sonuç özeti üzerinden opsiyonel ekranı ve ELSTER final ekranını kontrol edebilirsin.",
+            elsterRef: "ELSTER Final — Anlage N + EÜR + Mantelbogen",
           };
         }
       }
