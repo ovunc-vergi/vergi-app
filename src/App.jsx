@@ -1170,6 +1170,16 @@ const activeSteps = useMemo(() => {
             elsterRef: "Mantelbogen — Sonderausgaben / Vorsorgeaufwendungen",
           };
         }
+        if (index === 7) {
+          return {
+            ...step,
+            title: "Çocuk / Aile ve Olağanüstü Giderler",
+            question:
+              "Çocuk yardımı/bakım/kreş (Betreuungskosten / Anlage Kind) veya olağanüstü gider (Außergewöhnliche Belastungen) kapsamında dikkate alınacak tutar var mı?",
+            hint: "Varsa ilgili çocuk/aile veya sağlık/bakım gideri bilgisini gir; yoksa 0 bırakarak sonraki adıma geçebilirsin.",
+            elsterRef: "Anlage Kind + Mantelbogen (Außergewöhnliche Belastungen)",
+          };
+        }
       }
 
       if (employmentProfile === "both") {
@@ -1241,6 +1251,16 @@ const activeSteps = useMemo(() => {
               "Sağlık sigortası (Krankenversicherung), bakım sigortası veya diğer özel gider/sigorta (Sonderausgaben / Vorsorgeaufwendungen) toplamın kaç €?",
             hint: "Hem maaş bordrosundaki zorunlu kesintileri hem de varsa ek özel sigorta/özel gider kalemlerini dikkate alabilirsin.",
             elsterRef: "Anlage N + Mantelbogen — Vorsorgeaufwendungen / Sonderausgaben",
+          };
+        }
+        if (index === 7) {
+          return {
+            ...step,
+            title: "Çocuk / Aile ve Olağanüstü Giderler",
+            question:
+              "Çocuk yardımı/bakım/kreş (Betreuungskosten / Anlage Kind) veya olağanüstü gider (Außergewöhnliche Belastungen) kapsamında dikkate alınacak tutar var mı?",
+            hint: "Varsa ilgili çocuk/aile veya sağlık/bakım gideri bilgisini gir; yoksa 0 bırakarak sonraki adıma geçebilirsin.",
+            elsterRef: "Anlage Kind + Mantelbogen (Außergewöhnliche Belastungen)",
           };
         }
       }
