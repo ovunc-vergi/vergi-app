@@ -2634,6 +2634,8 @@ const langItems = [
 
             {showOptionalSection && (
               <div style={{ marginTop: 14, display: "grid", gap: 12 }}>
+                {employmentProfile !== "selfEmployed" && (
+<>
                 <label style={{ display: "block", fontSize: 14 }}>
                   <strong>{t.optExtraEmployer}</strong> — {t.optExtraEmployerHint}
                   <input
@@ -2657,6 +2659,8 @@ const langItems = [
                     style={{ ...lightInputStyle, display: "block", width: "100%", marginTop: 6, boxSizing: "border-box" }}
                   />
                 </label>
+                </>
+                      )}
 
                 <label style={{ display: "block", fontSize: 14 }}>
                   <strong>{t.optMoving}</strong>
