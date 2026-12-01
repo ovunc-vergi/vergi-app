@@ -1150,6 +1150,16 @@ const activeSteps = useMemo(() => {
             elsterRef: "EÜR — Fahrtkosten / Reisekosten",
           };
         }
+        if (index === 5) {
+          return {
+            ...step,
+            title: "İş / Ticari Ekipman, Yazılım ve Cihaz Gideri (EÜR)",
+            question:
+              "Serbest meslek veya ticari faaliyetin için aldığın bilgisayar, telefon, yazılım veya mesleki ekipman tutarı kaç €?",
+            hint: "EÜR hesabında Betriebsausgaben (veya GWG / amortisman) kapsamında değerlendirilecek mesleki alımları yazabilirsin.",
+            elsterRef: "EÜR — Betriebsausgaben / Anlage S-G",
+          };
+        }
       }
 
       if (employmentProfile === "both") {
