@@ -1160,6 +1160,16 @@ const activeSteps = useMemo(() => {
             elsterRef: "EÜR — Betriebsausgaben / Anlage S-G",
           };
         }
+        if (index === 6) {
+          return {
+            ...step,
+            title: "Özel Giderler, Sağlık ve Emeklilik Sigortaları",
+            question:
+              "Serbest/ticari faaliyetin yanında sağlık sigortası (Krankenversicherung), bakım sigortası veya özel sigorta/özel gider (Sonderausgaben / Vorsorgeaufwendungen) toplamın kaç €?",
+            hint: "Serbest çalışanlarda sağlık ve bakım sigortası primleri vergi matrahında önemli yer tutar; varsa diğer özel giderleri de ekleyebilirsin.",
+            elsterRef: "Mantelbogen — Sonderausgaben / Vorsorgeaufwendungen",
+          };
+        }
       }
 
       if (employmentProfile === "both") {
@@ -1221,6 +1231,16 @@ const activeSteps = useMemo(() => {
               "Maaşlı işin veya serbest/ek faaliyetin için aldığın bilgisayar, telefon, yazılım veya mesleki ekipman tutarı kaç €?",
             hint: "Hem maaşlı işte (Anlage N — Arbeitsmittel) hem de serbest/ek gelirde (EÜR — Betriebsausgaben) kullanılan mesleki giderleri yazabilirsin.",
             elsterRef: "Anlage N (Arbeitsmittel) + EÜR (Betriebsausgaben)",
+          };
+        }
+        if (index === 6) {
+          return {
+            ...step,
+            title: "Özel Giderler, Sağlık ve Sigorta Kesintileri",
+            question:
+              "Sağlık sigortası (Krankenversicherung), bakım sigortası veya diğer özel gider/sigorta (Sonderausgaben / Vorsorgeaufwendungen) toplamın kaç €?",
+            hint: "Hem maaş bordrosundaki zorunlu kesintileri hem de varsa ek özel sigorta/özel gider kalemlerini dikkate alabilirsin.",
+            elsterRef: "Anlage N + Mantelbogen — Vorsorgeaufwendungen / Sonderausgaben",
           };
         }
       }
