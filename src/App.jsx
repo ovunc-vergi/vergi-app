@@ -1203,6 +1203,16 @@ const activeSteps = useMemo(() => {
             elsterRef: "Anlage N + EÜR — Fahrtkosten",
           };
         }
+        if (index === 5) {
+          return {
+            ...step,
+            title: "Mesleki Ekipman / Yazılım / Cihaz Gideri",
+            question:
+              "Maaşlı işin veya serbest/ek faaliyetin için aldığın bilgisayar, telefon, yazılım veya mesleki ekipman tutarı kaç €?",
+            hint: "Hem maaşlı işte (Anlage N — Arbeitsmittel) hem de serbest/ek gelirde (EÜR — Betriebsausgaben) kullanılan mesleki giderleri yazabilirsin.",
+            elsterRef: "Anlage N (Arbeitsmittel) + EÜR (Betriebsausgaben)",
+          };
+        }
       }
 
       return step;
