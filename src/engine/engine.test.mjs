@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { YEARS } from "./years.js";
+import { einkommensteuer, soli, estimate } from "./engine.js";
+
+let passed = 0, failed = 0;
+const check = (name, fn) => {
+  try { fn(); passed++; console.log("OK    ", name); }
+  catch (e) { failed++; console.log("FEHLER", name, "->", e.message); process.exitCode = 1; }
+};
+
+for (const year of [2022, 2023, 2024, 2025]) {
+  const p = YEARS[year];
+  check(`${year}: Grundfreibetrag -> 0`, () => {
+    assert.equal(einkommensteuer(year, p.grundfreibetrag), 0);
+    assert.ok(einkommensteuer(year, p.grundfreibetrag + 1) <= 1);
+  });
+  check(`${year}: Zone 2->3 ohne Sprung`, () => {
+    const a = einkommensteuer(year, p.zone2End), b = einkommensteuer(year, p.zone2End + 1);
+    assert.ok(b - a >= 0 && b - a <= 1, `${a}->${b}`);
+    assert.ok(Math.abs(a - p.c3) < 1.5);
+  });
+  check(`${year}: Zone 3->4 ohne Sprung`, () => {
+    const a = einkommensteuer(year, p.zone3End), b = einkommensteuer(year, p.zone3End + 1);
+    assert.ok(b - a >= 0 && b - a <= 1, `${a}->${b}`);
+  });
+  check(`${year}: Zone 4->5 ohne Sprung`, () => {
+    const a = einkommensteuer(year, p.zone4End), b = einkommensteuer(year, p.zone4End + 1);
+    assert.ok(b - a >= 0 && b - a <= 1, `${a}->${b}`);
+  });
+  check(`${year}: monoton steigend`, () => {
+    let prev = -1;
+    for (let x = 0; x <= 400000; x += 997) { const t = einkommensteuer(year, x); assert.ok(t >= prev); prev = t; }
+  });
+  check(`${year}: Soli`, () => {
+    assert.equal(soli(year, p.soliFreigrenze), 0);
+    assert.equal(soli(year, 100000), 5500);
+  });
+}
+
+check("2025: zvE 40.000 -> 7.320", () => assert.equal(einkommensteuer(2025, 40000), 7320));
+check("2025: zvE 140.000 -> 47.888", () => assert.equal(einkommensteuer(2025, 140000), 47888));
+
+// ---- Echter Vergleichsfall: Steuerbescheid 2022 (Grundtarif) ----
+const fall2022 = {
+  year: 2022, brutto: 130458, lohnsteuer: 39705.92, soli: 1879.38, kirchensteuer: 0, kirchensteuerSatz: 0,
+  rvAN: 7867.8, rvAG: 7867.8, kv: 9230.04, kvAGZuschuss: 4614.96, pv: 1973.76, pvAGZuschuss: 885.24, av: 1015.2,
+  pendlerOverride: 325, arbeitsmittel: 902, homeofficeDays: 120, sonstigeWerbungskosten: 16,
+};
+
+check("2022 Bescheid: Werbungskosten = 1.843 (Einkünfte 128.615)", () => {
+  const r = estimate(fall2022);
+  assert.equal(r.werbungskosten.angesetzt, 1843);
+});
+check("2022 Bescheid: Altersvorsorge verbleibend = 6.924", () => assert.equal(estimate(fall2022).vorsorge.altersvorsorge, 6924));
+check("2022 Bescheid: Kürzung Krankengeld = 184", () => assert.equal(estimate(fall2022).vorsorge.kuerzung, 184));
+check("2022 Bescheid: Kranken/Pflege verbleibend = 5.522", () => assert.equal(estimate(fall2022).vorsorge.basisNetto, 5522));
+check("2022 Bescheid: abziehbare Vorsorge gesamt = 12.446", () => assert.equal(estimate(fall2022).vorsorge.summe, 12446));
+
+// Bescheid verwendet wegen hälftiger Aufteilung (Einzelveranlagung) 6.223 + 6.200 = 12.423
+check("2022 Bescheid: zvE 116.156, ESt 39.449, Soli 2.169,69, Ergebnis -33,31", () => {
+  const r = estimate({ ...fall2022, vorsorgeOverride: 12423 });
+  assert.equal(r.zvE, 116156);
+  assert.equal(r.einkommensteuer, 39449);
+  assert.equal(r.soli, 2169.69);
+  assert.equal(r.erstattung, -33.31);
+});
+
+check("2022 ohne Aufteilung (nur eigene Vorsorge): Abweichung erklärbar", () => {
+  const r = estimate(fall2022);
+  console.log("      eigene Vorsorge 12.446 -> zvE", r.zvE, "ESt", r.einkommensteuer, "(Bescheid: 116.156 / 39.449)");
+  assert.equal(r.zvE, 116133);
+});
+
+check("2025: Gesamtberechnung läuft", () => {
+  const r = estimate({ ...fall2022, year: 2025 });
+  assert.ok(Number.isFinite(r.erstattung) && r.zvE > 0);
+});
+
+console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

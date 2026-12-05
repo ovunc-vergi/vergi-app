@@ -1,0 +1,53 @@
+// Yıl bazlı vergi parametreleri (Steuerklasse I / Grundtarif).
+// null = doğrulanmadı; motor bu değeri sessizce kullanmaz.
+
+const ORTAK = {
+  entfernungBis20km: 0.3,
+  entfernungAb21km: 0.38,
+  entfernungMaxOhneAuto: 4500,
+  sonderausgabenPauschbetrag: 36,
+  sonstigeHoechstbetragAngestellte: null, // AG-Zuschuss alan çalışanlar için sınır: doğrulanmadı
+};
+
+export const YEARS = {
+  2022: {
+    ...ORTAK,
+    grundfreibetrag: 10347, zone2End: 14926, zone3End: 58596, zone4End: 277825,
+    a2: 1088.67, a3: 206.43, c3: 869.32, k4: 9336.45, k5: 17671.2,
+    soliFreigrenze: 16956, // doğrulanmadı (yalnızca düşük gelirde devreye girer)
+    unverified: ["soliFreigrenze"],
+    arbeitnehmerPauschbetrag: 1200,
+    homeofficeProTag: 5, homeofficeMaxTage: 120,
+    altersvorsorgeHoechstbetrag: 25639, altersvorsorgeProzent: 0.94,
+  },
+  2023: {
+    ...ORTAK,
+    grundfreibetrag: 10908, zone2End: 15999, zone3End: 62809, zone4End: 277825,
+    a2: 979.18, a3: 192.59, c3: 966.53, k4: 9972.98, k5: 18307.73,
+    soliFreigrenze: 17543,
+    arbeitnehmerPauschbetrag: 1230,
+    homeofficeProTag: 6, homeofficeMaxTage: 210,
+    altersvorsorgeHoechstbetrag: 26528, altersvorsorgeProzent: 1,
+  },
+  2024: {
+    ...ORTAK,
+    grundfreibetrag: 11784, zone2End: 17005, zone3End: 66760, zone4End: 277825,
+    a2: 954.8, a3: 181.19, c3: 991.21, k4: 10636.31, k5: 18971.06,
+    soliFreigrenze: 18130,
+    arbeitnehmerPauschbetrag: 1230,
+    homeofficeProTag: 6, homeofficeMaxTage: 210,
+    altersvorsorgeHoechstbetrag: 27566, altersvorsorgeProzent: 1,
+  },
+  2025: {
+    ...ORTAK,
+    grundfreibetrag: 12096, zone2End: 17443, zone3End: 68480, zone4End: 277825,
+    a2: 932.3, a3: 176.64, c3: 1015.13, k4: 10911.92, k5: 19246.67,
+    soliFreigrenze: 19950,
+    arbeitnehmerPauschbetrag: 1230,
+    homeofficeProTag: 6, homeofficeMaxTage: 210,
+    altersvorsorgeHoechstbetrag: 29344, altersvorsorgeProzent: 1,
+  },
+};
+
+export const SOLI_SATZ = 0.055;
+export const SOLI_MILDERUNG = 0.119;
