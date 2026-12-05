@@ -58,12 +58,10 @@ export function vorsorge(year, i) {
   const basisNetto = Math.max(0, kv - kuerzung + pv - agErstattung);
 
   const alv = Math.ceil(i.av || 0);
-  let sonstige;
-  if (basisNetto >= 2800) sonstige = basisNetto;
-  else {
-    const cap = need(p, "sonstigeHoechstbetragAngestellte", year);
-    sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
-  }
+  const mitZuschuss = (i.kvAGZuschuss || 0) > 0 || (i.pvAGZuschuss || 0) > 0;
+  const cap = mitZuschuss ? p.sonstigeHoechstbetragMitZuschuss : p.sonstigeHoechstbetragOhneZuschuss;
+  // Basis-KV/PV sind immer voll abziehbar; ALV u. a. füllen nur bis zum Höchstbetrag auf
+  const sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
   return { altersvorsorge, kuerzung, basisNetto, sonstige, summe: altersvorsorge + sonstige };
 }
 

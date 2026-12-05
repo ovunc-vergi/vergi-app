@@ -71,6 +71,13 @@ check("2022 ohne Aufteilung (nur eigene Vorsorge): Abweichung erklärbar", () =>
   assert.equal(r.zvE, 116133);
 });
 
+check("Niedrige Beiträge: Höchstbetrag 1.900 (mit AG-Zuschuss) bzw. 2.800 (ohne)", () => {
+  const b = { ...fall2022, year: 2025, rvAN: 0, rvAG: 0, kv: 1400, pv: 300, av: 1000, kvAGZuschuss: 0, pvAGZuschuss: 0 };
+  assert.equal(estimate({ ...b, kvAGZuschuss: 700 }).vorsorge.sonstige, 1900);
+  assert.equal(estimate({ ...b, av: 1600 }).vorsorge.sonstige, 2800);
+  assert.equal(estimate({ ...b, av: 100, kv: 800, kvAGZuschuss: 400 }).vorsorge.sonstige, 784);
+});
+
 check("2025: Gesamtberechnung läuft", () => {
   const r = estimate({ ...fall2022, year: 2025 });
   assert.ok(Number.isFinite(r.erstattung) && r.zvE > 0);

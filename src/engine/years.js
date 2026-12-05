@@ -6,7 +6,8 @@ const ORTAK = {
   entfernungAb21km: 0.38,
   entfernungMaxOhneAuto: 4500,
   sonderausgabenPauschbetrag: 36,
-  sonstigeHoechstbetragAngestellte: null, // AG-Zuschuss alan çalışanlar için sınır: doğrulanmadı
+  sonstigeHoechstbetragMitZuschuss: 1900, // § 10 Abs. 4 EStG: steuerfreie AG-Zuschüsse zur KV vorhanden
+  sonstigeHoechstbetragOhneZuschuss: 2800, // keine steuerfreien Zuschüsse
 };
 
 export const YEARS = {
