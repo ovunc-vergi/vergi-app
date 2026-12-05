@@ -67,8 +67,8 @@ export default function App() {
     }
   }, [stage, year, church, v]);
 
-  const Field = ({ f, z }) => (
-    <label className="field">
+  const field = (f, z) => (
+    <label className="field" key={f[0]}>
       <span className="z">{z}</span>
       <span className="lb">
         <b>{lab(f)}</b>
@@ -128,14 +128,14 @@ export default function App() {
               <div className="pills">{[[0, t.none], [0.08, "8 %"], [0.09, "9 %"]].map(([s, n]) => <button key={s} className={"pill" + (church === s ? " on" : "")} onClick={() => setChurch(s)}>{n}</button>)}</div>
               <p className="note">{t.ch}</p>
               <div className="lab" />
-              {F1.filter((f) => !f[4] || church > 0).map((f) => <Field key={f[0]} f={f} z={"Z. " + f[1]} />)}
+              {F1.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1]))}
               <p className="note">{t.zn}</p>
               <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.brutto) || !num(v.lohnsteuer)} />
             </>
           )}
           {stage === 2 && (
             <>
-              {F2.map((f) => <Field key={f[0]} f={f} z={f[1]} />)}
+              {F2.map((f) => field(f, f[1]))}
               <Nav back={() => setStage(1)} next={() => setStage(3)} nextLabel={t.refund + " →"} />
             </>
           )}
