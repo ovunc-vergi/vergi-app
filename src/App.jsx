@@ -26,9 +26,12 @@ const F1 = [
   ["kv", "25", "Beiträge Krankenversicherung", L("Sağlık sigortası, toplam katkı", "Health insurance, contributions")],
   ["pv", "26", "Beiträge Pflegeversicherung", L("Bakım sigortası, toplam katkı", "Care insurance, contributions")],
   ["av", "27", "Beiträge Arbeitslosenversicherung", L("İşsizlik sigortası", "Unemployment insurance")],
+  ["lohnersatz", "15", "Lohnersatzleistungen (Progressionsvorbehalt)", L("Krankengeld, Elterngeld, Kurzarbeit, Arbeitslosengeld (toplam)", "Sickness, parental, short-time, unemployment benefits (total)"), false,
+    { tr: "Vergiden muaftır ama vergi oranını yükseltir. Zeile 15 ile kurumun yıl sonu bildirimini topla. Yoksa boş bırak. Finanzamt bu tutarı kurumdan zaten alır.", en: "Tax-free but raises your tax rate. Add Zeile 15 and the agency's year-end statement. Leave empty if none. The Finanzamt receives this from the agency anyway.", de: "Steuerfrei, erhöht aber den Steuersatz. Zeile 15 und Jahresmeldung der Behörde zusammenrechnen. Sonst leer lassen. Das Finanzamt erhält den Betrag ohnehin von der Behörde." }],
 ];
 const F2 = [
-  ["commuteKm", "km", "Entfernungspauschale: einfache Entfernung", L("İşe tek yön mesafe (km)", "One-way commute (km)")],
+  ["commuteKm", "km", "Entfernungspauschale: einfache Entfernung", L("İşe tek yön mesafe (km)", "One-way commute (km)"), false,
+    { tr: "Evden işe TOPLAM tek yön mesafe, örneğin 46 km. İlk 20 km ile sonrasını uygulama kendisi ayırır, sen ayırma.", en: "TOTAL one-way distance home to work, e.g. 46 km. The app splits the first 20 km and the rest itself, do not split it.", de: "GESAMTE einfache Entfernung, z. B. 46 km. Die ersten 20 km und der Rest werden automatisch getrennt, bitte nicht selbst aufteilen." }],
   ["commuteDays", "Tage", "Arbeitstage mit Fahrt zur Arbeit", L("İşe gidilen gün sayısı", "Days commuted to work")],
   ["homeofficeDays", "Tage", "Homeoffice-Tagespauschale", L("Evden çalışılan gün sayısı", "Home-office days")],
   ["arbeitsmittel", "€", "Arbeitsmittel", L("İş ekipmanı", "Work equipment")],
@@ -74,6 +77,7 @@ export default function App() {
       <span className="lb">
         <b>{lab(f)}</b>
         {lang !== "de" && <i>{f[2]}</i>}
+        {f[5] && <small>{f[5][lang]}</small>}
         <input inputMode="decimal" placeholder="0" value={v[f[0]] ?? ""} onChange={(e) => setV({ ...v, [f[0]]: e.target.value })} />
       </span>
     </label>
@@ -160,6 +164,7 @@ export default function App() {
               <div><span>− {t.vor}</span><span>{eur(r.vorsorgeAnsatz)}</span></div>
               <div><span>− {t.sa}</span><span>{eur(r.sonderausgabenPauschale)}</span></div>
               <div className="t"><span>= {t.zve}</span><span>{eur(r.zvE)}</span></div>
+              {r.progressionsSatz && <div><span>Progressionsvorbehalt</span><span>{(r.progressionsSatz * 100).toFixed(2)} %</span></div>}
               <div><span>Einkommensteuer</span><span>{eur(r.einkommensteuer)}</span></div>
               <div><span>Solidaritätszuschlag</span><span>{eur(r.soli, 2)}</span></div>
               {r.kirchensteuer > 0 && <div><span>Kirchensteuer</span><span>{eur(r.kirchensteuer, 2)}</span></div>}
