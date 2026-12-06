@@ -110,6 +110,15 @@ check("2021: Progressionsvorbehalt: Satz 31,4642 % und ESt 50.200 bei Lohnersatz
   assert.equal(r.steuer, 50200);
 });
 
+check("Lohnersatz: Progressionsvorbehalt erhöht die Steuer, ohne Lohnersatz unverändert", () => {
+  const a = estimate({ ...fall2022, vorsorgeOverride: 12423 });
+  const b = estimate({ ...fall2022, vorsorgeOverride: 12423, lohnersatz: 0 });
+  const c = estimate({ ...fall2022, vorsorgeOverride: 12423, lohnersatz: 8000 });
+  assert.equal(a.einkommensteuer, b.einkommensteuer);
+  assert.ok(c.einkommensteuer > a.einkommensteuer);
+  assert.ok(c.progressionsSatz > 0);
+});
+
 check("2025: Gesamtberechnung läuft", () => {
   const r = estimate({ ...fall2022, year: 2025 });
   assert.ok(Number.isFinite(r.erstattung) && r.zvE > 0);

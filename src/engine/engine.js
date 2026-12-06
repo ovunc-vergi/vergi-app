@@ -74,11 +74,12 @@ export function estimate(i) {
   const vorsorgeAnsatz = i.vorsorgeOverride ?? v.summe;
 
   const satz = i.kirchensteuerSatz || 0;
-  let kist = 0, est = 0, zvE = 0, pausch = p.sonderausgabenPauschbetrag;
+  let kist = 0, est = 0, zvE = 0, pausch = p.sonderausgabenPauschbetrag, satzProg = null;
   for (let n = 0; n < 25; n++) {
     pausch = Math.max(p.sonderausgabenPauschbetrag, kist + (i.spenden || 0));
     zvE = Math.max(0, Math.floor(i.brutto - wk.angesetzt - vorsorgeAnsatz - pausch));
-    est = einkommensteuer(i.year, zvE);
+    const prog = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, false);
+    est = prog.steuer; satzProg = prog.satz;
     const neu = cents(est * satz);
     if (Math.abs(neu - kist) < 0.005) { kist = neu; break; }
     kist = neu;
@@ -94,7 +95,7 @@ export function estimate(i) {
   }
   return {
     werbungskosten: wk, vorsorge: v, vorsorgeAnsatz, sonderausgabenPauschale: pausch,
-    zvE, einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist,
+    zvE, einkommensteuer: est, progressionsSatz: satzProg, soli: soliSchuld, kirchensteuer: kist,
     geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings,
   };
 }
