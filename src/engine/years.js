@@ -11,6 +11,17 @@ const ORTAK = {
 };
 
 export const YEARS = {
+  2021: {
+    ...ORTAK,
+    grundfreibetrag: 9744, zone2End: 14753, zone3End: 57918, zone4End: 274612,
+    a2: 995.21, a3: 208.85, c3: 950.96, k4: 9136.63, k5: 17374.99,
+    soliFreigrenze: 16956, // Bescheid 2021 (Zusammenveranlagung) zeigt 33.912 = 2 x 16.956
+    entfernungAb21km: 0.35, // laut Bescheid 2021
+    unverified: ["altersvorsorgeHoechstbetrag"],
+    arbeitnehmerPauschbetrag: 1000,
+    homeofficeProTag: 5, homeofficeMaxTage: 120,
+    altersvorsorgeHoechstbetrag: 25787, altersvorsorgeProzent: 0.92,
+  },
   2022: {
     ...ORTAK,
     grundfreibetrag: 10347, zone2End: 14926, zone3End: 58596, zone4End: 277825,

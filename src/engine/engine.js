@@ -25,10 +25,11 @@ export function einkommensteuer(year, zvE) {
   return Math.floor(t);
 }
 
-export function soli(year, est) {
+export function soli(year, est, zusammen = false) {
   const p = params(year);
-  if (est <= p.soliFreigrenze) return 0;
-  return floorCents(Math.min(SOLI_SATZ * est, SOLI_MILDERUNG * (est - p.soliFreigrenze)));
+  const grenze = p.soliFreigrenze * (zusammen ? 2 : 1);
+  if (est <= grenze) return 0;
+  return floorCents(Math.min(SOLI_SATZ * est, SOLI_MILDERUNG * (est - grenze)));
 }
 
 export function werbungskosten(year, i) {
@@ -49,7 +50,7 @@ export function vorsorge(year, i) {
   const rvAN = Math.ceil(i.rvAN || 0);
   const rvAG = Math.floor(i.rvAG || 0);
   const basisRV = Math.min(rvAN + rvAG, need(p, "altersvorsorgeHoechstbetrag", year));
-  const altersvorsorge = Math.round(basisRV * p.altersvorsorgeProzent) - rvAG;
+  const altersvorsorge = Math.ceil(basisRV * p.altersvorsorgeProzent - 1e-9) - rvAG; // aufrunden (Bescheid 2021/2022)
 
   const kv = Math.ceil(i.kv || 0);
   const kuerzung = Math.floor(Math.max(0, (i.kv || 0) - (i.kvAGZuschuss || 0)) * (i.krankengeldKuerzung ?? 0.04));
@@ -96,4 +97,18 @@ export function estimate(i) {
     zvE, einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist,
     geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings,
   };
+}
+
+// Splittingtarif (Zusammenveranlagung): doppelte Steuer auf das halbe Einkommen
+export function einkommensteuerSplitting(year, zvE) {
+  return 2 * einkommensteuer(year, Math.floor(zvE / 2));
+}
+
+// Progressionsvorbehalt (§ 32b EStG): Steuersatz aus zvE + Lohnersatz, angewandt auf zvE
+export function steuerMitProgression(year, zvE, lohnersatz, splitting = false) {
+  const f = (z) => (splitting ? einkommensteuerSplitting(year, z) : einkommensteuer(year, z));
+  if (!lohnersatz) return { steuer: f(zvE), satz: null };
+  const gesamt = Math.floor(zvE + lohnersatz);
+  const satz = Math.floor((f(gesamt) / gesamt) * 1e6) / 1e6;
+  return { steuer: Math.floor(zvE * satz), satz };
 }

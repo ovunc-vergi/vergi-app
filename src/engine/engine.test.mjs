@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { YEARS } from "./years.js";
-import { einkommensteuer, soli, estimate } from "./engine.js";
+import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression } from "./engine.js";
 
 let passed = 0, failed = 0;
 const check = (name, fn) => {
@@ -76,6 +76,38 @@ check("Niedrige Beiträge: Höchstbetrag 1.900 (mit AG-Zuschuss) bzw. 2.800 (ohn
   assert.equal(estimate({ ...b, kvAGZuschuss: 700 }).vorsorge.sonstige, 1900);
   assert.equal(estimate({ ...b, av: 1600 }).vorsorge.sonstige, 2800);
   assert.equal(estimate({ ...b, av: 100, kv: 800, kvAGZuschuss: 400 }).vorsorge.sonstige, 784);
+});
+
+
+// ---- Zweiter Vergleichsfall: Steuerbescheid 2021 (Zusammenveranlagung, Splittingtarif) ----
+const mann = { rvAN: 7923.6, rvAG: 7923.6, kv: 9230.04, kvAGZuschuss: 4614.96, pv: 1915.68, pvAGZuschuss: 885.24, av: 1022.4 };
+const frau = { rvAN: 5038.51, rvAG: 5038.51, kv: 6050.8, kvAGZuschuss: 3025.36, pv: 1250.83, pvAGZuschuss: 580.33, av: 650.12 }; // pv laut Bescheid 1.251 (Bescheinigung: 1.255,83)
+check("2021: Werbungskosten Ehemann 2.406 -> Einkünfte 126.825", () => {
+  const w = werbungskosten(2021, { pendlerOverride: 740, arbeitsmittel: 867, homeofficeDays: 120, sonstigeWerbungskosten: 199 });
+  assert.equal(w.angesetzt, 2406);
+  assert.equal(129231 - w.angesetzt, 126825);
+});
+check("2021: Werbungskosten Ehefrau 1.688 -> Einkünfte 52.724", () => {
+  const w = werbungskosten(2021, { pendlerOverride: 1163, arbeitsmittel: 103, homeofficeDays: 58, sonstigeWerbungskosten: 132 });
+  assert.equal(w.angesetzt, 1688);
+  assert.equal(54412 - w.angesetzt, 52724);
+});
+check("2021: Altersvorsorge (92 %) 10.890 und Kürzung 305", () => {
+  const a = vorsorge(2021, mann), b = vorsorge(2021, frau);
+  assert.equal(a.altersvorsorge + b.altersvorsorge, 10890);
+  assert.equal(a.kuerzung + b.kuerzung, 305);
+});
+check("2021: Kranken-/Pflegeversicherung netto 9.040, Vorsorge gesamt 19.930", () => {
+  const a = vorsorge(2021, mann), b = vorsorge(2021, frau);
+  assert.equal(a.basisNetto + b.basisNetto, 9040);
+  assert.equal(a.summe + b.summe, 19930);
+});
+check("2021: zvE 159.547 (179.549 - 19.930 - 72)", () => assert.equal(179549 - 19930 - 72, 159547));
+check("2021: Soli in der Milderungszone = 1.909,71", () => assert.equal(soli(2021, 49960, true), 1909.71));
+check("2021: Progressionsvorbehalt: Satz 31,4642 % und ESt 50.200 bei Lohnersatz 13.907 (laut Bescheid nötig)", () => {
+  const r = steuerMitProgression(2021, 159547, 13907, true);
+  assert.equal(r.satz, 0.314642);
+  assert.equal(r.steuer, 50200);
 });
 
 check("2025: Gesamtberechnung läuft", () => {
