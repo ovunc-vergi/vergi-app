@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { YEARS } from "./years.js";
-import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung, estimateSeparate, vergleich, selbstaendig } from "./engine.js";
+import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung, estimateSeparate, vergleich, selbstaendig, besteuerungsanteil, rentenEinkuenfte, behindertenPauschbetrag, sparerPauschbetrag, abgeltungsteuer } from "./engine.js";
 
 let passed = 0, failed = 0;
 const check = (name, fn) => {
@@ -290,6 +290,86 @@ check("Zusammenveranlagung mit Stiefkind: Vergleich Einzel entfällt, Freibetrag
   assert.equal(halb.joint.kinder.freibetrag, 4800);
   assert.equal(halb.separate, null);
   assert.ok(voll.separate);
+});
+
+// --- Weitere Einkünfte ---------------------------------------------------------------
+check("Besteuerungsanteil Rente nach Rentenbeginn", () => {
+  assert.equal(besteuerungsanteil(2005), 50);
+  assert.equal(besteuerungsanteil(2010), 60);
+  assert.equal(besteuerungsanteil(2020), 80);
+  assert.equal(besteuerungsanteil(2021), 81);
+  assert.equal(besteuerungsanteil(2022), 82);
+  assert.equal(besteuerungsanteil(2023), 82.5);
+  assert.equal(besteuerungsanteil(2025), 83.5);
+  assert.equal(besteuerungsanteil(2058), 100);
+});
+check("Rente 12.000 € ab 2025: Freibetrag 1.980, steuerpflichtig 10.020, Einkünfte 9.918", () => {
+  const r = rentenEinkuenfte({ rente: 12000, renteBeginn: 2025 });
+  assert.equal(r.freibetrag, 1980);
+  assert.equal(r.steuerpflichtig, 10020);
+  assert.equal(r.einkuenfte, 9918);
+});
+check("Behinderten-Pauschbetrag ab 2021", () => {
+  assert.equal(behindertenPauschbetrag(20), 384);
+  assert.equal(behindertenPauschbetrag(50), 1140);
+  assert.equal(behindertenPauschbetrag(100), 2840);
+  assert.equal(behindertenPauschbetrag(10), 0);
+  assert.equal(behindertenPauschbetrag(30, true), 7400);
+});
+check("Sparer-Pauschbetrag: 801 bis 2022, 1.000 ab 2023, Paare doppelt", () => {
+  assert.equal(sparerPauschbetrag(2022), 801);
+  assert.equal(sparerPauschbetrag(2023), 1000);
+  assert.equal(sparerPauschbetrag(2025, true), 2000);
+});
+check("Abgeltungsteuer: 1.000 € -> 250 + Soli 13,75; mit KiSt 9 % -> 244,49 + 22,00 + 13,44", () => {
+  const a = abgeltungsteuer(1000, 0);
+  assert.equal(a.st, 250); assert.equal(a.soli, 13.75); assert.equal(a.summe, 263.75);
+  const b = abgeltungsteuer(1000, 0.09);
+  assert.equal(b.st, 244.49); assert.equal(b.kist, 22); assert.equal(b.soli, 13.44);
+});
+const lohn = { year: 2025, brutto: 30000, lohnsteuer: 3000, soli: 0 };
+check("Mieteinkünfte erhöhen die Steuer, Verlust senkt sie", () => {
+  const o = estimate(lohn).geschuldet;
+  assert.ok(estimate({ ...lohn, mieteEinnahmen: 10000, mieteAusgaben: 4000 }).geschuldet > o);
+  assert.ok(estimate({ ...lohn, mieteEinnahmen: 5000, mieteAusgaben: 9000 }).geschuldet < o);
+  assert.equal(estimate({ ...lohn, mieteEinnahmen: 10000, mieteAusgaben: 4000 }).miete.einkuenfte, 6000);
+});
+check("Behinderung GdB 50 senkt zvE um 1.140", () => {
+  assert.equal(estimate(lohn).zvE - estimate({ ...lohn, gdb: 50 }).zvE, 1140);
+});
+check("Auslandseinkünfte steuerfrei: nur Progressionsvorbehalt, zvE unverändert, Steuer höher", () => {
+  const a = estimate(lohn), b = estimate({ ...lohn, auslandFrei: 20000 });
+  assert.equal(a.zvE, b.zvE);
+  assert.ok(b.einkommensteuer > a.einkommensteuer);
+});
+check("Kapitalerträge unter Pauschbetrag: keine Steuer, einbehaltene Steuer wird erstattet", () => {
+  const a = estimate({ ...lohn, kapital: 800, kapitalSteuer: 211 });
+  assert.equal(a.kapital.base, 0);
+  assert.equal(a.erstattung, estimate(lohn).erstattung + 211);
+});
+check("Günstigerprüfung: niedriges Einkommen wählt Tarif (Erstattung der Abgeltungsteuer)", () => {
+  const low = { year: 2025, brutto: 8000, lohnsteuer: 0, soli: 0, kapital: 5000, kapitalSteuer: 1000 * 0.25 * 1.055 * 4 };
+  const r = estimate(low);
+  assert.equal(r.kapital.modus, "tarif");
+  assert.ok(r.erstattung > 0);
+});
+check("Günstigerprüfung: hohes Einkommen bleibt bei Abgeltungsteuer", () => {
+  const hi = { year: 2025, brutto: 120000, lohnsteuer: 35000, soli: 1500, kapital: 5000, kapitalSteuer: 1055 };
+  const r = estimate(hi);
+  assert.equal(r.kapital.modus, "abgeltung");
+  assert.equal(r.kapital.base, 4000);
+});
+check("Rentner: keine 4 %-Krankengeldkürzung, Pauschbetrag 102 statt Arbeitnehmer-Pauschbetrag", () => {
+  const r = estimate({ year: 2025, rente: 20000, renteBeginn: 2025, kv: 1500, pv: 400, lohnsteuer: 0 });
+  assert.equal(r.vorsorge.kuerzung, 0);
+  assert.equal(r.wkAngesetzt, 0);
+  assert.equal(r.rente.einkuenfte, 20000 - Math.ceil(20000 * 0.165) - 102);
+});
+check("Zusammenveranlagung: Sparer-Pauschbetrag 2.000 gemeinsam, Behinderung beider Personen addiert", () => {
+  const j = estimateJoint({ year: 2025, a: { brutto: 40000, lohnsteuer: 5000, kapital: 1500, gdb: 50 }, b: { brutto: 30000, lohnsteuer: 2000, gdb: 100 } });
+  assert.equal(j.kapital.pauschbetrag, 1500);
+  assert.equal(j.kapital.base, 0);
+  assert.equal(j.behinderung, 1140 + 2840);
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

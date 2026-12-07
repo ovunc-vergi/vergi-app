@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { UK, AR } from "./i18n-extra.js";
 import Legal from "./Legal.jsx";
-import { estimate, vergleich } from "./engine/engine.js";
+import { estimate, vergleich, behindertenPauschbetrag } from "./engine/engine.js";
 
 const BRAND = "Steuerkompass"; // çalışma adı: yalnızca burada değişir
 const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
@@ -98,6 +98,80 @@ const NEW = {
   de: { single: "Ledig / geschieden", widow: "Verwitwet (Partner im Vorjahr verstorben)", widowN: "Witwensplitting (Gnadensplitting) gilt für das Jahr nach dem Tod des Ehepartners. Im Sterbejahr bitte 'Verheiratet' wählen und das Einkommen bis zum Todestag eintragen.", widowK: "Der Entlastungsbetrag wird für Verwitwete in dieser Version nicht berechnet. Das Finanzamt kann ihn zusätzlich gewähren, die tatsächliche Erstattung kann also etwas höher sein.", half: "Kind {i}: der andere leibliche Elternteil lebt nicht bei uns (z. B. Stiefkind). Der Kinderfreibetrag wird halbiert", scope: "Mein Einkommen besteht nur aus Gehalt und/oder Selbständigkeit (keine Vermietung, Kapitalerträge, Rente oder Auslandseinkünfte)", scopeM: "Unser beider Einkommen besteht nur aus Gehalt und/oder Selbständigkeit (keine Vermietung, Kapitalerträge, Rente oder Auslandseinkünfte)", warn: "Noch nicht unterstützt: Miet- und Kapitaleinkünfte, Renten, Auslandseinkünfte, Behindertenpauschbetrag. Bei solchen Einkünften ist das Ergebnis unvollständig.", warnM: "Noch nicht unterstützt: Miet- und Kapitaleinkünfte, Renten, Auslandseinkünfte, Behindertenpauschbetrag. Bei solchen Einkünften ist das Ergebnis unvollständig.", cmpNoStep: "Der Vergleich Zusammen/Einzeln wird bei Stiefkindern nicht angezeigt." },
 };
 for (const k of Object.keys(NEW)) Object.assign(T[k], NEW[k]);
+
+// Weitere Einkünfte und Abzüge (je Person, über Schalter eingeblendet)
+const OTH_MIETE = [
+  ["mieteEinnahmen", "€", "Mieteinnahmen (Anlage V)", L("Kira geliri: yıl boyunca aldığın toplam kira", "Rental income: total rent received this year"), false,
+    { tr: "Yıllık toplam. Ek gider (Nebenkosten) ödemeleri kiracıdan aldıysan onları da ekle.", en: "Yearly total. Include Nebenkosten payments received from the tenant.", de: "Jahressumme. Nebenkosten-Vorauszahlungen des Mieters mitzählen." }],
+  ["mieteAusgaben", "€", "Werbungskosten Vermietung", L("Kira geliri için giderler toplamı", "Expenses for the rental property, total"), false,
+    { tr: "Kredi FAİZİ (anapara değil), bina amortismanı (AfA, genelde yıllık %2), tamir-bakım, Hausgeld, Grundsteuer, sigorta, yönetim, Nebenkosten ödemelerin. Kredi anaparası (Tilgung) gider değildir.", en: "Loan INTEREST (not principal), building depreciation (AfA, usually 2 % per year), repairs, Hausgeld, property tax, insurance, management, running costs you paid. Loan principal is not an expense.", de: "Schuldzinsen (nicht Tilgung), AfA (meist 2 % jährlich), Instandhaltung, Hausgeld, Grundsteuer, Versicherung, Verwaltung, gezahlte Nebenkosten." }],
+];
+const OTH_KAP = [
+  ["kapital", "€", "Kapitalerträge (Anlage KAP)", L("Sermaye geliri toplamı: faiz, temettü, satış kazancı", "Capital income total: interest, dividends, sale gains"), false,
+    { tr: "Bankanın 'Jahressteuerbescheinigung' belgesindeki toplam. Birden fazla bankan varsa topla. Net tutarı yaz (zarar mahsup edilmiş hali).", en: "Total from your bank's 'Jahressteuerbescheinigung'. Add all banks. Enter the net amount (after loss offsetting).", de: "Summe laut Jahressteuerbescheinigung. Mehrere Banken zusammenzählen. Netto nach Verlustverrechnung eintragen." }],
+  ["kapitalSteuer", "€", "Einbehaltene Kapitalertragsteuer, Soli, Kirchensteuer", L("Bankanın kestiği toplam vergi (Kapitalertragsteuer + Soli + kilise vergisi)", "Total tax your bank withheld (capital gains tax + Soli + church tax)"), false,
+    { tr: "Aynı belgede yazar. Banka vergi kesmediyse (Freistellungsauftrag yeterliyse) boş bırak.", en: "Shown on the same document. Leave empty if nothing was withheld (Freistellungsauftrag was enough).", de: "Steht auf derselben Bescheinigung. Leer lassen, wenn nichts einbehalten wurde." }],
+];
+const OTH_RENTE = [
+  ["rente", "€", "Rente (Anlage R), Bruttobetrag", L("Yıllık BRÜT emekli maaşı (Deutsche Rentenversicherung)", "Yearly GROSS pension (Deutsche Rentenversicherung)"), false,
+    { tr: "Rentenbezugsmitteilung belgesinden, sağlık/bakım kesintisi öncesi toplam.", en: "From the Rentenbezugsmitteilung, before health/care deductions.", de: "Aus der Rentenbezugsmitteilung, vor Abzug der Kranken-/Pflegeversicherung." }],
+  ["renteBeginn", "Jahr", "Beginn der Rente", L("Emekliliğin başladığı yıl, örneğin 2021", "Year the pension started, e.g. 2021"), false,
+    { tr: "Bu yıl, maaşın ne kadarının vergilendiğini belirler (2021'de başladıysa %81, 2025'te başladıysa %83,5).", en: "This year decides how much of the pension is taxed (81 % if started in 2021, 83.5 % if in 2025).", de: "Das Jahr bestimmt den Besteuerungsanteil (2021: 81 %, 2025: 83,5 %)." }],
+  ["renteKvPv", "€", "Kranken- und Pflegeversicherung aus der Rente", L("Emekli maaşından kesilen sağlık + bakım sigortası (SENİN ödediğin kısım)", "Health + care insurance deducted from the pension (YOUR share)"), false,
+    { tr: "Rentenbezugsmitteilung'da yazar. Rentenversicherung'un ödediği yarı payı yazma.", en: "Shown on the Rentenbezugsmitteilung. Do not enter the half paid by the pension fund.", de: "Steht in der Rentenbezugsmitteilung. Den Zuschuss des Rentenversicherungsträgers nicht eintragen." }],
+];
+const OTH_AUS = [
+  ["auslandFrei", "€", "Steuerfreie ausländische Einkünfte (Progressionsvorbehalt)", L("Yurtdışında kazanılan, Almanya'da muaf gelir (brüt, € cinsinden)", "Foreign income exempt in Germany (gross, in €)"), false,
+    { tr: "TL ise yıllık ortalama kurla € yap. Bu gelir vergi ödetmez ama vergi oranını yükseltir.", en: "If in another currency, convert to € at the yearly average rate. It is not taxed but raises your rate.", de: "Fremdwährung mit Jahresdurchschnittskurs in € umrechnen. Nicht steuerpflichtig, erhöht aber den Steuersatz." }],
+];
+const OTH_BEH = [
+  ["gdb", "GdB", "Grad der Behinderung (GdB)", L("Engel derecesi (GdB), 20 ile 100 arası", "Degree of disability (GdB), 20 to 100"), false,
+    { tr: "Schwerbehindertenausweis'taki sayı, örneğin 50.", en: "The number on your Schwerbehindertenausweis, e.g. 50.", de: "Zahl auf dem Schwerbehindertenausweis, z. B. 50." }],
+];
+const OTHG = [["miete", "tMiete", OTH_MIETE], ["kap", "tKap", OTH_KAP], ["rente", "tRente", OTH_RENTE], ["aus", "tAus", OTH_AUS], ["beh", "tBeh", OTH_BEH]];
+const OTH_GROUP = {}; OTHG.forEach(([g, , fs]) => fs.forEach((f) => (OTH_GROUP[f[0]] = g)));
+const OTH_T = {
+  tr: {
+    scope: "Bekârım (Steuerklasse I veya II), maaşlı, serbest çalışan ve/veya emekliyim", warn: "Bu sürüm bekâr kişiler için hesaplar (çocuklu tek ebeveyn dahil). Henüz yok: yurtdışında ödenen verginin mahsubu, zarar taşıma (Verlustvortrag), Gewerbesteuer indirimi, yurtdışı emekli maaşı (ör. Türkiye SGK).",
+    scopeM: "Evliyiz (maaşlı, serbest ve/veya emekli). Çocuğumuz yok ya da ikimizin ortak çocuğu var. Ortak ve ayrı beyanı karşılaştır", warnM: "Ortak beyan şimdilik yalnızca ikinizin ortak çocukları için hesaplar (tek ebeveyn ve üvey çocuk yok). Ayrıca henüz yok: yurtdışı vergi mahsubu, zarar taşıma, Gewerbesteuer indirimi, yurtdışı emekli maaşı.",
+    wNone: "Maaşım yok (ör. sadece emekli maaşı)", noWage: "Bu kişinin maaşı ya da serbest geliri yok (ör. sadece emekli maaşı)",
+    oth: "Diğer gelirler ve indirimler", othD: "Sadece sana uyanları işaretle. Hiçbiri yoksa direkt devam et.",
+    tMiete: "Kira gelirim var (Anlage V)", tMieteD: "Sahibi olduğun ve kiraya verdiğin ev/daire için. Kendi oturduğun ev burada sayılmaz. Tutarlar yıllık toplam, euro olarak.",
+    tKap: "Sermaye gelirim var: faiz, temettü, hisse/ETF kazancı (Anlage KAP)", tKapD: "Bankan Ocak-Mart arasında 'Jahressteuerbescheinigung' gönderir. Banka çoğu zaman %25 vergiyi zaten keser. Uygulama, normal tarifle hesaplamanın senin için daha ucuz olup olmadığını (Günstigerprüfung) kendisi karşılaştırır.",
+    tRente: "Almanya'dan emekli maaşı alıyorum (Deutsche Rentenversicherung, Anlage R)", tRenteD: "Yıllık brüt tutarı ve emekliliğin başladığı yılı yaz. Yurtdışından (ör. Türkiye SGK) emekli maaşı için bu bölümü KULLANMA, o farklı hesaplanır.",
+    tAus: "Yurtdışında kazandığım, Almanya'da vergiden muaf gelirim var (Anlage N-AUS / AUS)", tAusD: "Çifte vergilendirme anlaşması (DBA) gereği Almanya'da vergilenmeyen gelir. Vergi ödemezsin ama gelir vergi oranını yükseltir (Progressionsvorbehalt). Yurtdışında ödediğin vergiyi mahsup ettirme bu sürümde yok.",
+    tBeh: "Engelli raporum var (Schwerbehindertenausweis)", tBehD: "Engel derecesine (GdB) göre sabit bir tutar (Pauschbetrag) vergiye esas gelirinden düşülür.", hilf: "Kartta Merkzeichen H, Bl veya TBl yazıyor (bakıma muhtaç / kör)",
+    rMiete: "Kira geliri (gelir − gider)", rRente: "Emekli maaşı (vergilenen kısım − 102 € Pauschbetrag)", rBeh: "Engelli Pauschbetrag", kapT: "Sermaye geliri (normal tarife dahil)", kapRow: "Sermaye geliri: Abgeltungsteuer + Soli + Kirchensteuer",
+    kapTarifN: "Günstigerprüfung: sermaye gelirinin normal tarifle vergilendirilmesi daha ucuz çıktı. Fark: {x}. Anlage KAP'ta 'Günstigerprüfung' kutusunu işaretle.", kapAbgN: "Sermaye geliri %25 Abgeltungsteuer ile vergilendi. Normal tarif daha pahalı olacaktı, bu yüzden bu yol seçildi.",
+  },
+  en: {
+    scope: "I am single (Steuerklasse I or II), employed, self-employed and/or retired", warn: "This version covers single people (single parents included). Not yet covered: credit for tax paid abroad, loss carry-forward (Verlustvortrag), trade tax credit, foreign pensions (e.g. Turkish SGK).",
+    scopeM: "We are married (employed, self-employed and/or retired). We have no children or only joint children. Compare joint and separate filing", warnM: "Joint filing currently covers only children of both partners (no single parents or stepchildren). Also not yet covered: credit for foreign tax, loss carry-forward, trade tax credit, foreign pensions.",
+    wNone: "No salary (e.g. pension only)", noWage: "This person has no salary or self-employed income (e.g. pension only)",
+    oth: "Other income and allowances", othD: "Tick only what applies to you. If nothing applies, just continue.",
+    tMiete: "I have rental income (Anlage V)", tMieteD: "For a property you own and rent out. The home you live in does not count. Yearly totals in euro.",
+    tKap: "I have capital income: interest, dividends, share/ETF gains (Anlage KAP)", tKapD: "Your bank sends a 'Jahressteuerbescheinigung' between January and March. The bank usually withholds 25 % already. The app compares by itself whether the normal tax rate is cheaper for you (Günstigerprüfung).",
+    tRente: "I receive a German pension (Deutsche Rentenversicherung, Anlage R)", tRenteD: "Enter the yearly gross amount and the year the pension started. Do NOT use this for foreign pensions (e.g. Turkish SGK), they are calculated differently.",
+    tAus: "I have foreign income that is exempt in Germany (Anlage N-AUS / AUS)", tAusD: "Income not taxed in Germany under a double taxation treaty (DBA). You pay no tax on it, but it raises your tax rate (Progressionsvorbehalt). Credit for tax paid abroad is not in this version.",
+    tBeh: "I have a disability certificate (Schwerbehindertenausweis)", tBehD: "A fixed amount (Pauschbetrag) based on your degree of disability (GdB) is deducted from your taxable income.", hilf: "The card shows Merkzeichen H, Bl or TBl (helpless / blind)",
+    rMiete: "Rental income (income − expenses)", rRente: "Pension (taxable part − 102 € allowance)", rBeh: "Disability allowance", kapT: "Capital income (added to normal tax)", kapRow: "Capital income: Abgeltungsteuer + Soli + church tax",
+    kapTarifN: "Günstigerprüfung: taxing your capital income at the normal rate is cheaper. Saving: {x}. Tick 'Günstigerprüfung' in Anlage KAP.", kapAbgN: "Capital income was taxed at the flat 25 % Abgeltungsteuer. The normal rate would have cost more, so this route was chosen.",
+  },
+  de: {
+    scope: "Ich bin ledig (Steuerklasse I oder II), angestellt, selbständig und/oder Rentner", warn: "Diese Version rechnet für Ledige (auch Alleinerziehende). Noch nicht enthalten: Anrechnung ausländischer Steuer, Verlustvortrag, Gewerbesteuer-Anrechnung, ausländische Renten (z. B. türkische SGK).",
+    scopeM: "Wir sind verheiratet (angestellt, selbständig und/oder in Rente). Wir haben keine oder nur gemeinsame Kinder. Zusammen- und Einzelveranlagung vergleichen", warnM: "Die Zusammenveranlagung rechnet derzeit nur mit gemeinsamen Kindern (keine Alleinerziehenden, keine Stiefkinder). Noch nicht enthalten: Anrechnung ausländischer Steuer, Verlustvortrag, Gewerbesteuer-Anrechnung, ausländische Renten.",
+    wNone: "Kein Gehalt (z. B. nur Rente)", noWage: "Diese Person hat kein Gehalt und keine selbständigen Einkünfte (z. B. nur Rente)",
+    oth: "Weitere Einkünfte und Abzüge", othD: "Nur ankreuzen, was auf dich zutrifft. Trifft nichts zu, einfach weiter.",
+    tMiete: "Ich habe Mieteinnahmen (Anlage V)", tMieteD: "Für eine vermietete Immobilie in deinem Eigentum. Die selbstgenutzte Wohnung zählt nicht. Jahressummen in Euro.",
+    tKap: "Ich habe Kapitalerträge: Zinsen, Dividenden, Aktien-/ETF-Gewinne (Anlage KAP)", tKapD: "Deine Bank schickt zwischen Januar und März eine Jahressteuerbescheinigung. Meist ist die 25 % Abgeltungsteuer schon einbehalten. Die App prüft selbst, ob der normale Steuertarif für dich günstiger ist (Günstigerprüfung).",
+    tRente: "Ich beziehe eine deutsche Rente (Deutsche Rentenversicherung, Anlage R)", tRenteD: "Jahresbruttobetrag und Jahr des Rentenbeginns eintragen. Für ausländische Renten (z. B. türkische SGK) NICHT verwenden, die werden anders berechnet.",
+    tAus: "Ich habe ausländische Einkünfte, die in Deutschland steuerfrei sind (Anlage N-AUS / AUS)", tAusD: "Einkünfte, die nach einem Doppelbesteuerungsabkommen (DBA) in Deutschland nicht besteuert werden. Sie erhöhen aber den Steuersatz (Progressionsvorbehalt). Die Anrechnung ausländischer Steuer ist in dieser Version nicht enthalten.",
+    tBeh: "Ich habe einen Schwerbehindertenausweis", tBehD: "Je nach Grad der Behinderung (GdB) wird ein fester Betrag (Pauschbetrag) vom zu versteuernden Einkommen abgezogen.", hilf: "Auf dem Ausweis steht Merkzeichen H, Bl oder TBl (hilflos / blind)",
+    rMiete: "Mieteinkünfte (Einnahmen − Werbungskosten)", rRente: "Rente (steuerpflichtiger Teil − 102 € Pauschbetrag)", rBeh: "Behinderten-Pauschbetrag", kapT: "Kapitalerträge (in den Tarif einbezogen)", kapRow: "Kapitalerträge: Abgeltungsteuer + Soli + Kirchensteuer",
+    kapTarifN: "Günstigerprüfung: Die Besteuerung der Kapitalerträge im normalen Tarif ist günstiger. Ersparnis: {x}. In der Anlage KAP „Günstigerprüfung“ ankreuzen.", kapAbgN: "Die Kapitalerträge wurden mit 25 % Abgeltungsteuer besteuert. Der normale Tarif wäre teurer gewesen.",
+  },
+};
+for (const k of Object.keys(OTH_T)) Object.assign(T[k], OTH_T[k]);
 T.uk = UK.ui; T.ar = AR.ui;
 
 function num(v) {
@@ -140,9 +214,9 @@ export default function App() {
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const married = status === "married";
   const widow = status === "widowed";
-  const emp = work !== "self";
-  const sel = work !== "emp";
-  const steps = married ? ["a", "b", "shared"] : [...(emp ? ["lst", "exp"] : []), ...(sel ? ["self"] : []), ...(emp ? [] : ["common"])];
+  const emp = work === "emp" || work === "both";
+  const sel = work === "self" || work === "both";
+  const steps = married ? ["a", "b", "oth", "shared"] : [...(emp ? ["lst", "exp"] : []), ...(sel ? ["self"] : []), ...(emp ? [] : ["common"]), "oth"];
   const last = steps.length + 1;
   const cur = stage >= 1 && stage < last ? steps[stage - 1] : null;
   const eur = (x, d = 0) => new Intl.NumberFormat(LOC[lang], { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
@@ -151,7 +225,10 @@ export default function App() {
   const kidMonths = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => { const m = num(v["km_" + k]); return v["km_" + k] === undefined || v["km_" + k] === "" ? 12 : Math.min(12, m); });
   const kidInput = () => ({ kinder: num(v.kinder), kinderMonate: kidMonths(), betreuungskosten: num(v.betreuungskosten) });
   const kidFaktor = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => (v["kh_" + k] === "1" && !fbAllein ? 0.5 : 1));
-  const pick = (pre, list, withSelf) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); SELFKEYS.forEach((k) => (o[k] = withSelf ? num(v[pre + k]) : 0)); o.gewerbe = art === "gewerbe"; return o; };
+  const tog = (pre, g) => v[pre + "t_" + g] === "1";
+  const oth = (pre) => { const o = {}; Object.keys(OTH_GROUP).forEach((k) => (o[k] = tog(pre, OTH_GROUP[k]) ? num(v[pre + k]) : 0)); o.hilflos = tog(pre, "beh") && v[pre + "hilflos"] === "1"; return o; };
+  const pick = (pre, list, withSelf) => { const o = {}; list.forEach((f) => (o[f[0]] = v[pre + "nowage"] === "1" ? 0 : num(v[pre + f[0]]))); SELFKEYS.forEach((k) => (o[k] = withSelf ? num(v[pre + k]) : 0)); o.gewerbe = art === "gewerbe"; return Object.assign(o, oth(pre)); };
+  const othBad = (married ? ["a_", "b_"] : [""]).some((pre) => tog(pre, "rente") && (!num(v[pre + "rente"]) || !num(v[pre + "renteBeginn"]))) || (married ? ["a_", "b_"] : [""]).some((pre) => tog(pre, "beh") && num(v[pre + "gdb"]) < 20 && v[pre + "hilflos"] !== "1");
 
   const out = useMemo(() => {
     if (stage < last) return null;
@@ -160,6 +237,7 @@ export default function App() {
         const i = { year, kirchensteuerSatz: church, gewerbe: art === "gewerbe" };
         [...F1, ...F2].forEach((f) => (i[f[0]] = emp || f[0] === "spenden" ? num(v[f[0]]) : 0));
         SELFKEYS.forEach((k) => (i[k] = sel ? num(v[k]) : 0));
+        Object.assign(i, oth(""));
         Object.assign(i, kidInput(), { haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), alleinerziehend: allein && !widow && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein || widow, splitting: widow });
         return { r: estimate(i) };
       }
@@ -220,6 +298,23 @@ export default function App() {
       n("vorauszahlungen") > 0 && ["Bescheid / Mantelbogen", "Geleistete Vorauszahlungen (zur Kontrolle)", eur(n("vorauszahlungen"), 2)],
     ];
   };
+  const pk = (x, k) => (Array.isArray(x) ? x[k] : x);
+  const othRows = (pre, who, res, k) => {
+    const n = (key) => (tog(pre, OTH_GROUP[key]) ? num(v[pre + key]) : 0);
+    const w = who ? " · " + who : "";
+    const rt = pk(res.rente, k);
+    return [
+      tog(pre, "miete") && n("mieteEinnahmen") + n("mieteAusgaben") > 0 && ["Anlage V" + w, "Mieteinnahmen", eur(n("mieteEinnahmen"), 2)],
+      tog(pre, "miete") && n("mieteAusgaben") > 0 && ["Anlage V" + w, "Werbungskosten (AfA, Schuldzinsen, Instandhaltung …)", eur(n("mieteAusgaben"), 2)],
+      n("kapital") > 0 && ["Anlage KAP" + w, "Kapitalerträge (laut Steuerbescheinigung)", eur(n("kapital"), 2)],
+      n("kapitalSteuer") > 0 && ["Anlage KAP" + w, "Einbehaltene Kapitalertragsteuer, Soli, Kirchensteuer", eur(n("kapitalSteuer"), 2)],
+      n("kapital") > 0 && res.kapital?.modus === "tarif" && ["Anlage KAP" + w, "Antrag auf Günstigerprüfung", "✓"],
+      rt?.rente > 0 && ["Anlage R" + w, `Leibrente (Rentenbeginn ${n("renteBeginn")}, Besteuerungsanteil ${String(rt.anteil).replace(".", ",")} %)`, eur(rt.rente, 2)],
+      n("renteKvPv") > 0 && ["Anlage Vorsorgeaufwand" + w, "Kranken- und Pflegeversicherung aus der Rente", eur(n("renteKvPv"), 2)],
+      n("auslandFrei") > 0 && ["Anlage N-AUS / AUS" + w, "Steuerfreie ausländische Einkünfte (Progressionsvorbehalt)", eur(n("auslandFrei"), 2)],
+      tog(pre, "beh") && behindertenPauschbetrag(n("gdb"), v[pre + "hilflos"] === "1") > 0 && ["Mantelbogen" + w, `Pauschbetrag für Menschen mit Behinderungen (${v[pre + "hilflos"] === "1" ? "Merkzeichen H/Bl/TBl" : "GdB " + n("gdb")})`, eur(behindertenPauschbetrag(n("gdb"), v[pre + "hilflos"] === "1"))],
+    ];
+  };
   const kindRows = (res) => res.kinder?.anzahl > 0 ? [
     ["Anlage Kind", `Kinder: ${res.kinder.anzahl} (Monate: ${res.kinder.monate.join(" / ")})`, eur(res.kinder.kindergeldGesamt)],
     num(v.betreuungskosten) > 0 && ["Anlage Kind", "Kinderbetreuungskosten (Rechnung, unbar)", eur(num(v.betreuungskosten))],
@@ -233,14 +328,18 @@ export default function App() {
   const rows = r && (married
     ? [...rowsOf("a_", r.werbungskosten[0], t.pa), ...selfRows("a_", selfA ? r.selbst[0] : null, t.pa), ...rowsOf("b_", r.werbungskosten[1], t.pb), ...selfRows("b_", selfB ? r.selbst[1] : null, t.pb),
       (num(v.a_lohnersatz) + num(v.b_lohnersatz)) > 0 && ["Mantelbogen", "Lohnersatzleistungen (Progressionsvorbehalt)", eur(num(v.a_lohnersatz) + num(v.b_lohnersatz))],
+      ...othRows("a_", t.pa, r, 0), ...othRows("b_", t.pb, r, 1),
       ...shared(), ...kindRows(r)].filter(Boolean)
-    : [...(emp ? rowsOf("", r.werbungskosten, "") : []), ...(sel ? selfRows("", r.selbst, "") : []), ...shared(), ...kindRows(r)].filter(Boolean));
+    : [...(emp ? rowsOf("", r.werbungskosten, "") : []), ...(sel ? selfRows("", r.selbst, "") : []), ...othRows("", "", r, 0), ...shared(), ...kindRows(r)].filter(Boolean));
   const copy = async () => {
     try { await navigator.clipboard.writeText(rows.map((x) => `${x[0]} | ${x[1]}: ${x[2]}`).join("\n")); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
   const gross = married ? num(v.a_brutto) + num(v.b_brutto) : emp ? num(v.brutto) : 0;
   const wkSum = r ? (married ? r.wkAngesetzt[0] + r.wkAngesetzt[1] : r.wkAngesetzt) : 0;
   const gewinn = r ? (married ? r.selbst.reduce((x, y, k) => x + ((k === 0 ? selfA : selfB) ? y.gewinn : 0), 0) : r.selbst.gewinn) : 0;
+  const sumOf = (x, f) => (Array.isArray(x) ? x.reduce((a, b) => a + f(b), 0) : x ? f(x) : 0);
+  const mieteSum = r ? sumOf(r.miete, (x) => x.einkuenfte) : 0;
+  const renteSum = r ? sumOf(r.rente, (x) => x.einkuenfte) : 0;
   const gwWarn = r && (married ? r.selbst.some((x, k) => (k === 0 ? selfA : selfB) && x.gewerbeUeberFreibetrag) : r.selbst.gewerbeUeberFreibetrag);
 
   const churchBlock = () => (
@@ -287,20 +386,39 @@ export default function App() {
       <p className="note">{t.selfN}</p>
     </>
   );
+  const othBlock = (pre, who) => (
+    <>
+      {who && <div className="lab">{who}</div>}
+      {OTHG.map(([g, tk, fields]) => (
+        <div key={g}>
+          <label className="chk"><input type="checkbox" checked={tog(pre, g)} onChange={(e) => setV({ ...v, [pre + "t_" + g]: e.target.checked ? "1" : "" })} /><span>{t[tk]}</span></label>
+          {tog(pre, g) && (
+            <>
+              <p className="note">{t[tk + "D"]}</p>
+              {fields.map((f) => field(f, f[1], pre))}
+              {g === "beh" && <label className="chk"><input type="checkbox" checked={v[pre + "hilflos"] === "1"} onChange={(e) => setV({ ...v, [pre + "hilflos"]: e.target.checked ? "1" : "" })} /><span>{t.hilf}</span></label>}
+            </>
+          )}
+        </div>
+      ))}
+    </>
+  );
   const personStage = (pre, who, flag, setFlag) => (
     <>
       <div className="lab">{who}</div>
       <p className="sub">{t.personD}</p>
+      <label className="chk"><input type="checkbox" checked={v[pre + "nowage"] === "1"} onChange={(e) => setV({ ...v, [pre + "nowage"]: e.target.checked ? "1" : "" })} /><span>{t.noWage}</span></label>
+      {v[pre + "nowage"] !== "1" && <>
       {F1P.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1], pre))}
       {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1], pre)}
       <div className="lab" />
-      {F2P.map((f) => field(f, f[1], pre))}
+      {F2P.map((f) => field(f, f[1], pre))}</>}
       <label className="chk"><input type="checkbox" checked={flag} onChange={(e) => setFlag(e.target.checked)} /><span>{t.selfFlag}</span></label>
       {flag && selfBlock(pre)}
     </>
   );
-  const personOk = (pre, flag) => (num(v[pre + "brutto"]) > 0 && num(v[pre + "lohnsteuer"]) > 0) || (flag && num(v[pre + "einnahmen"]) > 0);
-  const title = { lst: t.s1, exp: t.s2, self: t.selfT, common: t.cm, a: t.s1, b: t.s1, shared: t.sh }[cur];
+  const personOk = (pre, flag) => v[pre + "nowage"] === "1" || (num(v[pre + "brutto"]) > 0 && num(v[pre + "lohnsteuer"]) > 0) || (flag && num(v[pre + "einnahmen"]) > 0);
+  const title = { lst: t.s1, exp: t.s2, self: t.selfT, common: t.cm, a: t.s1, b: t.s1, oth: t.oth, shared: t.sh }[cur];
 
   return (
     <div className={"wrap" + (RTL.includes(lang) ? " rtl" : "")} dir={RTL.includes(lang) ? "rtl" : "ltr"}>
@@ -322,7 +440,7 @@ export default function App() {
           {!married && (
             <>
               <div className="lab">{t.work}</div>
-              {pills([["emp", t.wEmp], ["self", t.wSelf], ["both", t.wBoth]], work, setWork)}
+              {pills([["emp", t.wEmp], ["self", t.wSelf], ["both", t.wBoth], ["none", t.wNone]], work, setWork)}
             </>
           )}
           <label className="chk"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{married ? t.scopeM : t.scope}</span></label>
@@ -363,10 +481,11 @@ export default function App() {
           )}
           {cur === "common" && (
             <>
+              {!sel && churchBlock()}
               {field(SPENDEN, SPENDEN[1])}
               {SHARED.map((f) => field(f, f[1]))}
               {kidBlock(true)}
-              <Nav back={() => setStage(stage - 1)} next={() => setStage(stage + 1)} nextLabel={t.refund + " →"} />
+              <Nav back={() => setStage(stage - 1)} next={() => setStage(stage + 1)} nextLabel={stage + 1 === last ? t.refund + " →" : undefined} />
             </>
           )}
           {cur === "a" && (
@@ -383,13 +502,20 @@ export default function App() {
               <Nav back={() => setStage(1)} next={() => setStage(3)} disabled={!personOk("b_", selfB)} />
             </>
           )}
+          {cur === "oth" && (
+            <>
+              <p className="sub">{t.othD}</p>
+              {married ? <>{othBlock("a_", t.pa)}{othBlock("b_", t.pb)}</> : othBlock("", "")}
+              <Nav back={() => setStage(stage - 1)} next={() => setStage(stage + 1)} nextLabel={stage + 1 === last ? t.refund + " →" : undefined} disabled={othBad} />
+            </>
+          )}
           {cur === "shared" && (
             <>
               <p className="sub">{t.shd}</p>
               {field(SPENDEN, SPENDEN[1])}
               {SHARED.map((f) => field(f, f[1]))}
               {kidBlock(false)}
-              <Nav back={() => setStage(2)} next={() => setStage(4)} nextLabel={t.refund + " →"} />
+              <Nav back={() => setStage(3)} next={() => setStage(5)} nextLabel={t.refund + " →"} />
             </>
           )}
         </div>
@@ -410,10 +536,14 @@ export default function App() {
               {gross > 0 && <div><span>{t.gross}</span><span>{eur(gross, 2)}</span></div>}
               {gewinn !== 0 && <div><span>+ {t.gwn}</span><span>{eur(gewinn, 2)}</span></div>}
               {wkSum > 0 && <div><span>− {t.wk}</span><span>{eur(wkSum)}</span></div>}
+              {mieteSum !== 0 && <div><span>{mieteSum > 0 ? "+" : "−"} {t.rMiete}</span><span>{eur(Math.abs(mieteSum), 2)}</span></div>}
+              {renteSum > 0 && <div><span>+ {t.rRente}</span><span>{eur(renteSum)}</span></div>}
               <div><span>− {t.vor}</span><span>{eur(r.vorsorgeAnsatz ?? r.vorsorge.summe)}</span></div>
               <div><span>− {t.sa}</span><span>{eur(r.sonderausgabenPauschale)}</span></div>
               {r.entlastungsbetrag > 0 && <div><span>− {t.ent}</span><span>{eur(r.entlastungsbetrag)}</span></div>}
               {r.kinder?.betreuung > 0 && <div><span>− {t.betr}</span><span>{eur(r.kinder.betreuung)}</span></div>}
+              {r.behinderung > 0 && <div><span>− {t.rBeh}</span><span>{eur(r.behinderung)}</span></div>}
+              {r.kapital?.modus === "tarif" && <div><span>+ {t.kapT}</span><span>{eur(r.kapital.base, 2)}</span></div>}
               <div className="t"><span>= {t.zve}</span><span>{eur(r.zvE)}</span></div>
               {married && <div><span>{t.split}</span><span>×2</span></div>}
               {r.kinder?.anzahl > 0 && <div><span>{r.kinder.freibetragGuenstiger ? t.kfb : t.kgl}</span><span>{eur(r.kinder.freibetragGuenstiger ? r.kinder.freibetrag : Math.floor(r.kinder.kindergeld))}</span></div>}
@@ -422,11 +552,14 @@ export default function App() {
               <div><span>Einkommensteuer</span><span>{eur(r.einkommensteuer)}</span></div>
               <div><span>Solidaritätszuschlag</span><span>{eur(r.soli, 2)}</span></div>
               {r.kirchensteuer > 0 && <div><span>Kirchensteuer</span><span>{eur(r.kirchensteuer, 2)}</span></div>}
+              {r.kapital?.modus === "abgeltung" && r.kapital.abgeltung.summe > 0 && <div><span>{t.kapRow}</span><span>{eur(r.kapital.abgeltung.summe, 2)}</span></div>}
               <div><span>{t.paid}</span><span>{eur(r.gezahlt, 2)}</span></div>
               <div className="t"><span>{t.res}</span><span>{eur(r.erstattung, 2)}</span></div>
             </div>
             {r.warnings.map((w) => <div className="warn" key={w}>{w}</div>)}
             {gwWarn && <div className="warn">{t.gwWarn}</div>}
+            {r.kapital?.modus === "tarif" && <p className="note">{t.kapTarifN.replace("{x}", eur(r.kapital.ersparnis || 0, 2))}</p>}
+            {r.kapital?.modus === "abgeltung" && r.kapital.base > 0 && <p className="note">{t.kapAbgN}</p>}
           </div>
           {out.cmp && !out.cmp.separate && num(v.kinder) > 0 && <div className="warn" style={{ marginBottom: 16 }}>{t.cmpNoStep}</div>}
           {out.cmp?.separate && (
