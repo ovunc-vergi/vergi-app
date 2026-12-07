@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { UK, AR } from "./i18n-extra.js";
 import { estimate, vergleich } from "./engine/engine.js";
 
 const BRAND = "Steuerkompass"; // çalışma adı: yalnızca burada değişir
 const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
 const YEARS = TEST ? [2025, 2024, 2023, 2022, 2021] : [2025, 2024, 2023]; // ?test=1 schaltet 2022 und 2021 für Vergleichstests frei
-const LANGS = [["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"]];
-const LOC = { tr: "tr-TR", en: "en-GB", de: "de-DE" };
+const LANGS = [["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"], ["uk", "Українська"], ["ar", "العربية"]];
+const LOC = { tr: "tr-TR", en: "en-GB", de: "de-DE", uk: "uk-UA", ar: "ar-u-nu-latn" };
+const EXTRA = { uk: UK, ar: AR };
+const RTL = ["ar"];
 
 const T = {
   tr: { tag: "Almanya'da vergi iadeni anla. ELSTER'e güvenle gir.", year: "Vergi yılı", scope: "Bekârım (Steuerklasse I veya II), maaşlı ve/veya serbest çalışıyorum", warn: "Bu sürüm bekâr kişiler için hesaplar (çocuklu tek ebeveyn dahil). Diğer durumlar yakında.", go: "Başla", next: "İleri", back: "Geri", priv: "Verilerin sunucuya gönderilmez, cihazından çıkmaz.", s1: "Lohnsteuerbescheinigung", s1d: "Yıllık maaş belgendeki satırları olduğu gibi gir. Kenardaki numara belgedeki satırdır.", s2: "Giderler", s2d: "Sadece yaşadıklarını doldur, gerisi boş kalabilir.", church: "Kilise vergisi", none: "Yok", ch: "%8 Bayern ve Baden-Württemberg, %9 diğer eyaletler", refund: "Tahmini iade", due: "Tahmini ek ödeme", note: "Bu bir tahmindir, Finanzamt kararı değildir.", how: "Nasıl hesapladık", gross: "Brüt maaş", wk: "Werbungskosten (uygulanan)", vor: "Vorsorge (sigortalar)", sa: "Sonderausgaben-Pauschale", zve: "Vergilendirilecek gelir", paid: "Zaten ödenen", res: "Fark", elster: "ELSTER kopya kağıdı", elsterD: "Mein ELSTER'de şu alanlara yaz. Sigorta kalemleri çoğu zaman kendiliğinden gelir.", copy: "Kopyala", copied: "Kopyalandı ✓", again: "Baştan başla", zn: "Satır numaraları 2021, 2022 ve 2025 formlarında aynıdır. Yine de Almanca ad esastır.", disc: "Bilgilendirme amaçlıdır, vergi danışmanlığı değildir." },
@@ -88,6 +91,7 @@ MORE.tr.kfb = "Kinderfreibetrag uygulandı (Kindergeld'den avantajlı)"; MORE.tr
 MORE.en.kfb = "Child allowance applied (better than Kindergeld)"; MORE.en.kgl = "Kindergeld is better, allowance not applied"; MORE.en.betr = "Childcare costs (special expense)";
 MORE.de.kfb = "Kinderfreibetrag angesetzt (günstiger als Kindergeld)"; MORE.de.kgl = "Kindergeld günstiger, Freibetrag nicht angesetzt"; MORE.de.betr = "Kinderbetreuungskosten (Sonderausgabe)";
 for (const k of Object.keys(MORE)) Object.assign(T[k], MORE[k]);
+T.uk = UK.ui; T.ar = AR.ui;
 
 function num(v) {
   let s = String(v ?? "").trim().replace(/\s/g, "");
@@ -98,7 +102,16 @@ function num(v) {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 export default function App() {
-  const [lang, setLang] = useState("tr");
+  const [lang, setLangState] = useState(() => {
+    try {
+      const saved = localStorage.getItem("lang");
+      if (saved && T[saved]) return saved;
+    } catch {}
+    const n = (typeof navigator !== "undefined" && navigator.language ? navigator.language : "tr").slice(0, 2).toLowerCase();
+    return T[n] ? n : "tr";
+  });
+  const setLang = (c) => { setLangState(c); try { localStorage.setItem("lang", c); } catch {} };
+  const [tried, setTried] = useState(false);
   const [year, setYear] = useState(2025);
   const [status, setStatus] = useState("single");
   const [work, setWork] = useState("emp");
@@ -112,7 +125,9 @@ export default function App() {
   const [fbAllein, setFbAllein] = useState(false);
   const [selfA, setSelfA] = useState(false);
   const [selfB, setSelfB] = useState(false);
-  const t = T[lang];
+  const t = { ...T.en, ...T[lang] };
+  useEffect(() => { try { window.scrollTo({ top: 0 }); } catch {} }, [stage]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const married = status === "married";
   const emp = work !== "self";
   const sel = work !== "emp";
@@ -120,7 +135,8 @@ export default function App() {
   const last = steps.length + 1;
   const cur = stage >= 1 && stage < last ? steps[stage - 1] : null;
   const eur = (x, d = 0) => new Intl.NumberFormat(LOC[lang], { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
-  const lab = (f) => (lang === "de" ? f[2] : f[3][lang]);
+  const lab = (f) => (lang === "de" ? f[2] : f[3][lang] ?? EXTRA[lang]?.labels?.[f[0]] ?? f[3].en);
+  const hint = (f) => (f[5] ? f[5][lang] ?? EXTRA[lang]?.hints?.[f[0]] ?? f[5].en : null);
   const kidMonths = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => { const m = num(v["km_" + k]); return v["km_" + k] === undefined || v["km_" + k] === "" ? 12 : Math.min(12, m); });
   const kidInput = () => ({ kinder: num(v.kinder), kinderMonate: kidMonths(), betreuungskosten: num(v.betreuungskosten) });
   const pick = (pre, list, withSelf) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); SELFKEYS.forEach((k) => (o[k] = withSelf ? num(v[pre + k]) : 0)); o.gewerbe = art === "gewerbe"; return o; };
@@ -149,7 +165,7 @@ export default function App() {
       <span className="lb">
         <b>{lab(f)}</b>
         {lang !== "de" && <i>{f[2]}</i>}
-        {f[5] && <small>{f[5][lang]}</small>}
+        {hint(f) && <small>{hint(f)}</small>}
         <input inputMode="decimal" placeholder="0" value={v[pre + f[0]] ?? ""} onChange={(e) => setV({ ...v, [pre + f[0]]: e.target.value })} />
       </span>
     </label>
@@ -268,7 +284,7 @@ export default function App() {
   const title = { lst: t.s1, exp: t.s2, self: t.selfT, common: t.cm, a: t.s1, b: t.s1, shared: t.sh }[cur];
 
   return (
-    <div className="wrap">
+    <div className={"wrap" + (RTL.includes(lang) ? " rtl" : "")} dir={RTL.includes(lang) ? "rtl" : "ltr"}>
       <header>
         <div className="brand"><i />{BRAND}</div>
         <div className="pills">{LANGS.map(([c, n]) => <button key={c} className={"pill" + (lang === c ? " on" : "")} onClick={() => setLang(c)}>{n}</button>)}</div>
@@ -289,8 +305,8 @@ export default function App() {
             </>
           )}
           <label className="chk"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{married ? t.scopeM : t.scope}</span></label>
-          {!ok && <div className="warn">{married ? t.warnM : t.warn}</div>}
-          <div className="row"><span /><button className="btn" disabled={!ok} onClick={() => setStage(1)}>{t.go}</button></div>
+          {!ok && <div className={"warn" + (tried ? " alert" : "")}>{married ? t.warnM : t.warn}</div>}
+          <div className="row"><span /><button className="btn" onClick={() => (ok ? setStage(1) : setTried(true))}>{t.go}</button></div>
         </div>
       )}
 
@@ -408,6 +424,7 @@ export default function App() {
             <table><tbody>{rows.map((x, k) => <tr key={k}><td><small>{x[0]}</small>{x[1]}</td><td>{x[2]}</td></tr>)}</tbody></table>
             <div className="row"><button className="btn ghost" onClick={() => setStage(last - 1)}>{t.back}</button><button className="btn" onClick={copy}>{copied ? t.copied : t.copy}</button></div>
             <p className="note">{t.disc}</p>
+            {(lang === "uk" || lang === "ar") && <p className="note">{t.lang}</p>}
             <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => { setV({}); setStage(0); }}>{t.again}</button>
           </div>
         </>

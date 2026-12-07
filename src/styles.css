@@ -21,3 +21,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
 .warn{background:#fff4dc;border:1px solid #f0cf8a;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
 .note{font-size:12px;color:var(--muted);margin-top:14px}.chk{display:flex;gap:10px;align-items:flex-start;margin:16px 0;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--accent);margin-top:2px}
 .lb small{color:var(--muted);font-size:12px;line-height:1.4;margin-top:2px}
+
+.warn.alert{background:#fde8e6;border-color:#e08b84;animation:nudge .35s}
+@keyframes nudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.rtl .lb i,.rtl td:first-child,.rtl .receipt div span:first-child{unicode-bidi:plaintext;text-align:start}
+.rtl .receipt div span:last-child,.rtl td:last-child,.rtl .hero strong{direction:ltr;unicode-bidi:isolate}
+.rtl td:last-child{text-align:left}
+.rtl .lb input{text-align:start}
