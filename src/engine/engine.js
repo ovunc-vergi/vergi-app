@@ -36,7 +36,7 @@ export function werbungskosten(year, i) {
   const p = params(year);
   const km = Math.floor(i.commuteKm || 0);
   const proTag = Math.min(km, 20) * p.entfernungBis20km + Math.max(km - 20, 0) * p.entfernungAb21km;
-  let pendler = i.pendlerOverride ?? proTag * (i.commuteDays || 0);
+  let pendler = i.pendlerOverride ?? Math.ceil(proTag * (i.commuteDays || 0) - 1e-9); // Bescheid rundet auf
   if (i.commuteByCar === false) pendler = Math.min(pendler, p.entfernungMaxOhneAuto);
   const homeoffice = Math.min(i.homeofficeDays || 0, p.homeofficeMaxTage) * p.homeofficeProTag;
   const einzeln = pendler + homeoffice + (i.arbeitsmittel || 0) + (i.fortbildung || 0) + (i.sonstigeWerbungskosten || 0);
@@ -112,4 +112,40 @@ export function steuerMitProgression(year, zvE, lohnersatz, splitting = false) {
   const gesamt = Math.floor(zvE + lohnersatz);
   const satz = Math.floor((f(gesamt) / gesamt) * 1e6) / 1e6;
   return { steuer: Math.floor(zvE * satz), satz };
+}
+
+// § 35a EStG: 20 % der Aufwendungen, haushaltsnahe Dienstleistungen max. 4.000 €, Handwerker max. 1.200 €
+export function ermaessigung35a(haushaltsnah = 0, handwerker = 0) {
+  return cents(Math.min(0.2 * haushaltsnah, 4000) + Math.min(0.2 * handwerker, 1200));
+}
+
+// Zusammenveranlagung (Splittingtarif), kinderlos, ohne Kirchensteuer.
+// a / b: je Person Lohnsteuerbescheinigung-Felder + Werbungskosten-Felder (siehe estimate).
+export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0 }) {
+  const p = params(year);
+  const persons = [a, b];
+  const wk = persons.map((x) => werbungskosten(year, x));
+  const v = persons.map((x) => vorsorge(year, x));
+  // Einkünfte je Person auf volle Euro abgerundet (wie im Bescheid)
+  const einkuenfte = persons.map((x, k) => Math.floor((x.brutto || 0) - wk[k].angesetzt));
+  const altersvorsorge = v[0].altersvorsorge + v[1].altersvorsorge;
+  const basisNetto = v[0].basisNetto + v[1].basisNetto;
+  const alv = persons.reduce((sum, x) => sum + Math.ceil(x.av || 0), 0);
+  const cap = persons.reduce((sum, x) => sum + (((x.kvAGZuschuss || 0) > 0 || (x.pvAGZuschuss || 0) > 0) ? p.sonstigeHoechstbetragMitZuschuss : p.sonstigeHoechstbetragOhneZuschuss), 0);
+  const sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
+  const vorsorgeSumme = altersvorsorge + sonstige;
+  const pausch = Math.max(2 * p.sonderausgabenPauschbetrag, spenden);
+  const zvE = Math.max(0, einkuenfte[0] + einkuenfte[1] - vorsorgeSumme - pausch);
+
+  const prog = steuerMitProgression(year, zvE, lohnersatz, true);
+  const erm = Math.min(ermaessigung35a(haushaltsnahe, handwerker), prog.steuer);
+  const est = Math.max(0, prog.steuer - Math.floor(erm));
+  const soliSchuld = soli(year, est, true);
+  const geschuldet = cents(est + soliSchuld);
+  const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0), 0));
+  return {
+    werbungskosten: wk, vorsorge: { altersvorsorge, sonstige, basisNetto, summe: vorsorgeSumme }, einkuenfte,
+    sonderausgabenPauschale: pausch, zvE, tarifSteuer: prog.steuer, progressionsSatz: prog.satz, ermaessigung: erm,
+    einkommensteuer: est, soli: soliSchuld, kirchensteuer: 0, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],
+  };
 }

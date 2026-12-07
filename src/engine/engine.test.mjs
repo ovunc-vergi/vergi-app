@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { YEARS } from "./years.js";
-import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression } from "./engine.js";
+import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a } from "./engine.js";
 
 let passed = 0, failed = 0;
 const check = (name, fn) => {
@@ -122,6 +122,25 @@ check("Lohnersatz: Progressionsvorbehalt erhöht die Steuer, ohne Lohnersatz unv
 check("2025: Gesamtberechnung läuft", () => {
   const r = estimate({ ...fall2022, year: 2025 });
   assert.ok(Number.isFinite(r.erstattung) && r.zvE > 0);
+});
+
+// --- Zusammenveranlagung 2021: kompletter Bescheid ---
+const A21 = { brutto: 129231.77, lohnsteuer: 39610.96, soli: 1859.12, rvAN: 7923.60, rvAG: 7923.60, kvAGZuschuss: 4614.96, pvAGZuschuss: 885.24, kv: 9230.04, pv: 1915.68, av: 1022.40, commuteKm: 46, commuteDays: 49, homeofficeDays: 120, arbeitsmittel: 867, sonstigeWerbungskosten: 199 };
+const B21 = { brutto: 54412.49, lohnsteuer: 11680.54, soli: 0, rvAN: 5038.51, rvAG: 5038.51, kvAGZuschuss: 3025.36, pvAGZuschuss: 580.33, kv: 6050.80, pv: 1251, av: 650.12, commuteKm: 46, commuteDays: 77, homeofficeDays: 58, arbeitsmittel: 103, sonstigeWerbungskosten: 132 };
+check("§ 35a: 845 + 355 -> 240", () => assert.equal(ermaessigung35a(845, 355), 240));
+check("§ 35a: Höchstbeträge", () => assert.equal(ermaessigung35a(50000, 9000), 5200));
+check("2021 Zusammenveranlagung: Werbungskosten 2.406 / 1.688", () => {
+  const r = estimateJoint({ year: 2021, a: A21, b: B21 });
+  assert.equal(r.werbungskosten[0].angesetzt, 2406);
+  assert.equal(r.werbungskosten[1].angesetzt, 1688);
+});
+check("2021 Zusammenveranlagung: zvE 159.547, ESt 49.960, Soli 1.909,71", () => {
+  const r = estimateJoint({ year: 2021, a: A21, b: B21, lohnersatz: 13907, haushaltsnahe: 845, handwerker: 355 });
+  assert.equal(r.vorsorge.summe, 19930);
+  assert.equal(r.zvE, 159547);
+  assert.equal(r.tarifSteuer, 50200);
+  assert.equal(r.einkommensteuer, 49960);
+  assert.equal(r.soli, 1909.71);
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

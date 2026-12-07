@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { estimate } from "./engine/engine.js";
+import { estimate, estimateJoint } from "./engine/engine.js";
 
 const BRAND = "Steuerkompass"; // çalışma adı: yalnızca burada değişir
 const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
-const YEARS = TEST ? [2025, 2024, 2023, 2022] : [2025, 2024, 2023]; // ?test=1 schaltet 2022 für Vergleichstests frei
+const YEARS = TEST ? [2025, 2024, 2023, 2022, 2021] : [2025, 2024, 2023]; // ?test=1 schaltet 2022 und 2021 für Vergleichstests frei
 const LANGS = [["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"]];
 const LOC = { tr: "tr-TR", en: "en-GB", de: "de-DE" };
 
@@ -39,6 +39,23 @@ const F2 = [
   ["spenden", "€", "Spenden", L("Bağışlar", "Donations")],
 ];
 
+
+
+const SHARED = [
+  ["haushaltsnahe", "€", "Haushaltsnahe Dienstleistungen (§ 35a)", L("Ev hizmetleri (temizlik, bahçe vb.), işçilik + malzeme dahil toplam", "Household services (cleaning, garden etc.), total paid")],
+  ["handwerker", "€", "Handwerkerleistungen (§ 35a)", L("Usta işçiliği (yalnızca işçilik kısmı, malzeme hariç)", "Craftsmen labour only (without materials)")],
+];
+const F1P = F1.filter((f) => f[0] !== "lohnersatz" && f[0] !== "kirchensteuer");
+const F2P = F2.filter((f) => f[0] !== "spenden");
+const LOHNERSATZ = F1.find((f) => f[0] === "lohnersatz");
+const SPENDEN = F2.find((f) => f[0] === "spenden");
+const MORE = {
+  tr: { status: "Medeni durum", single: "Bekârım", married: "Evliyim, ortak beyan", pa: "1. kişi", pb: "2. kişi", sh: "Ortak giderler", shd: "Çift olarak ortak giriliyor. Boş bırakabilirsin.", scopeM: "Evliyim (ortak beyan), çocuğumuz yok, kilise vergisi ödemiyoruz", warnM: "Ortak beyan şimdilik çocuksuz ve kilise vergisiz çiftler için hesaplar.", personD: "Bu kişinin Lohnsteuerbescheinigung satırları ve kendi giderleri.", gain: "Ev/usta indirimi (§ 35a)", split: "Splittingtarif" },
+  en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing), have no children and pay no church tax", warnM: "Joint filing currently works for couples without children and without church tax.", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
+  de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung), haben keine Kinder und zahlen keine Kirchensteuer", warnM: "Die Zusammenveranlagung rechnet derzeit für Paare ohne Kinder und ohne Kirchensteuer.", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
+};
+for (const k of Object.keys(MORE)) Object.assign(T[k], MORE[k]);
+
 function num(v) {
   let s = String(v ?? "").trim().replace(/\s/g, "");
   if (!s) return 0;
@@ -47,38 +64,44 @@ function num(v) {
   const n = parseFloat(s);
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
-
 export default function App() {
   const [lang, setLang] = useState("tr");
   const [year, setYear] = useState(2025);
+  const [status, setStatus] = useState("single");
   const [ok, setOk] = useState(false);
   const [stage, setStage] = useState(0);
   const [church, setChurch] = useState(0);
   const [v, setV] = useState({});
   const [copied, setCopied] = useState(false);
   const t = T[lang];
+  const married = status === "married";
+  const last = married ? 4 : 3;
   const eur = (x, d = 0) => new Intl.NumberFormat(LOC[lang], { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
   const lab = (f) => (lang === "de" ? f[2] : f[3][lang]);
+  const pick = (pre, list) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); return o; };
 
   const out = useMemo(() => {
-    if (stage < 3) return null;
+    if (stage < last) return null;
     try {
-      const i = { year, kirchensteuerSatz: church };
-      [...F1, ...F2].forEach((f) => (i[f[0]] = num(v[f[0]])));
-      return { r: estimate(i) };
+      if (!married) {
+        const i = { year, kirchensteuerSatz: church };
+        [...F1, ...F2].forEach((f) => (i[f[0]] = num(v[f[0]])));
+        return { r: estimate(i) };
+      }
+      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden) }), joint: true };
     } catch (e) {
       return { err: e.message };
     }
-  }, [stage, year, church, v]);
+  }, [stage, year, church, v, status]);
 
-  const field = (f, z) => (
-    <label className="field" key={f[0]}>
+  const field = (f, z, pre = "") => (
+    <label className="field" key={pre + f[0]}>
       <span className="z">{z}</span>
       <span className="lb">
         <b>{lab(f)}</b>
         {lang !== "de" && <i>{f[2]}</i>}
         {f[5] && <small>{f[5][lang]}</small>}
-        <input inputMode="decimal" placeholder="0" value={v[f[0]] ?? ""} onChange={(e) => setV({ ...v, [f[0]]: e.target.value })} />
+        <input inputMode="decimal" placeholder="0" value={v[pre + f[0]] ?? ""} onChange={(e) => setV({ ...v, [pre + f[0]]: e.target.value })} />
       </span>
     </label>
   );
@@ -90,18 +113,40 @@ export default function App() {
   );
 
   const r = out?.r;
-  const rows = r && [
-    ["Anlage N", "Bruttoarbeitslohn", eur(num(v.brutto))],
-    ["Anlage N", "Einbehaltene Lohnsteuer", eur(num(v.lohnsteuer), 2)],
-    r.werbungskosten.pendler > 0 && ["Anlage N", `Entfernungspauschale (${num(v.commuteDays)} × ${num(v.commuteKm)} km)`, eur(r.werbungskosten.pendler)],
-    num(v.homeofficeDays) > 0 && ["Anlage N", `Homeoffice-Tagespauschale (${num(v.homeofficeDays)} Tage)`, eur(r.werbungskosten.homeoffice)],
-    num(v.arbeitsmittel) > 0 && ["Anlage N", "Arbeitsmittel", eur(num(v.arbeitsmittel))],
-    num(v.sonstigeWerbungskosten) > 0 && ["Anlage N", "Übrige Werbungskosten", eur(num(v.sonstigeWerbungskosten))],
-    num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
-  ].filter(Boolean);
+  const rowsOf = (pre, w, who) => {
+    const n = (k) => num(v[pre + k]);
+    const A = "Anlage N" + (who ? " · " + who : "");
+    return [
+      [A, "Bruttoarbeitslohn", eur(n("brutto"))],
+      [A, "Einbehaltene Lohnsteuer", eur(n("lohnsteuer"), 2)],
+      w.pendler > 0 && [A, `Entfernungspauschale (${n("commuteDays")} × ${n("commuteKm")} km)`, eur(w.pendler)],
+      n("homeofficeDays") > 0 && [A, `Homeoffice-Tagespauschale (${n("homeofficeDays")} Tage)`, eur(w.homeoffice)],
+      n("arbeitsmittel") > 0 && [A, "Arbeitsmittel", eur(n("arbeitsmittel"))],
+      n("sonstigeWerbungskosten") > 0 && [A, "Übrige Werbungskosten", eur(n("sonstigeWerbungskosten"))],
+    ];
+  };
+  const rows = r && (married
+    ? [...rowsOf("a_", r.werbungskosten[0], t.pa), ...rowsOf("b_", r.werbungskosten[1], t.pb),
+      num(v.lohnersatz) > 0 && ["Mantelbogen", "Lohnersatzleistungen (Progressionsvorbehalt)", eur(num(v.lohnersatz))],
+      num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
+      num(v.haushaltsnahe) > 0 && ["Mantelbogen", "Haushaltsnahe Dienstleistungen (§ 35a)", eur(num(v.haushaltsnahe))],
+      num(v.handwerker) > 0 && ["Mantelbogen", "Handwerkerleistungen (§ 35a)", eur(num(v.handwerker))],
+    ].filter(Boolean)
+    : [...rowsOf("", r.werbungskosten, ""), num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))]].filter(Boolean));
   const copy = async () => {
     try { await navigator.clipboard.writeText(rows.map((x) => `${x[0]} | ${x[1]}: ${x[2]}`).join("\n")); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
+  const grossSum = married ? num(v.a_brutto) + num(v.b_brutto) : num(v.brutto);
+  const wkSum = married ? r?.werbungskosten[0].angesetzt + r?.werbungskosten[1].angesetzt : r?.werbungskosten.angesetzt;
+  const personStage = (pre, who) => (
+    <>
+      <div className="lab">{who}</div>
+      <p className="sub">{t.personD}</p>
+      {F1P.map((f) => field(f, "Z. " + f[1], pre))}
+      <div className="lab" />
+      {F2P.map((f) => field(f, f[1], pre))}
+    </>
+  );
 
   return (
     <div className="wrap">
@@ -116,40 +161,71 @@ export default function App() {
           <p className="sub">{t.priv}</p>
           <div className="lab">{t.year}</div>
           <div className="pills">{YEARS.map((y) => <button key={y} className={"pill" + (year === y ? " on" : "")} onClick={() => setYear(y)}>{y}</button>)}</div>
-          <label className="chk"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{t.scope}</span></label>
-          {!ok && <div className="warn">{t.warn}</div>}
+          <div className="lab">{t.status}</div>
+          <div className="pills">{[["single", t.single], ["married", t.married]].map(([k, n]) => <button key={k} className={"pill" + (status === k ? " on" : "")} onClick={() => { setStatus(k); setOk(false); }}>{n}</button>)}</div>
+          <label className="chk"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{married ? t.scopeM : t.scope}</span></label>
+          {!ok && <div className="warn">{married ? t.warnM : t.warn}</div>}
           <div className="row"><span /><button className="btn" disabled={!ok} onClick={() => setStage(1)}>{t.go}</button></div>
         </div>
       )}
 
-      {(stage === 1 || stage === 2) && (
+      {stage >= 1 && stage < last && (
         <div className="card">
-          <div className="dots">{[1, 2, 3].map((n) => <span key={n} className={n <= stage ? "on" : ""} />)}</div>
-          <h2>{stage === 1 ? t.s1 : t.s2} · {year}</h2>
-          <p className="sub">{stage === 1 ? t.s1d : t.s2d}</p>
-          {stage === 1 && (
+          <div className="dots">{Array.from({ length: last }, (_, n) => <span key={n} className={n < stage ? "on" : ""} />)}</div>
+          {!married && (
             <>
-              <div className="lab">{t.church}</div>
-              <div className="pills">{[[0, t.none], [0.08, "8 %"], [0.09, "9 %"]].map(([s, n]) => <button key={s} className={"pill" + (church === s ? " on" : "")} onClick={() => setChurch(s)}>{n}</button>)}</div>
-              <p className="note">{t.ch}</p>
-              <div className="lab" />
-              {F1.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1]))}
-              <p className="note">{t.zn}</p>
-              <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.brutto) || !num(v.lohnsteuer)} />
+              <h2>{stage === 1 ? t.s1 : t.s2} · {year}</h2>
+              <p className="sub">{stage === 1 ? t.s1d : t.s2d}</p>
+              {stage === 1 && (
+                <>
+                  <div className="lab">{t.church}</div>
+                  <div className="pills">{[[0, t.none], [0.08, "8 %"], [0.09, "9 %"]].map(([s, n]) => <button key={s} className={"pill" + (church === s ? " on" : "")} onClick={() => setChurch(s)}>{n}</button>)}</div>
+                  <p className="note">{t.ch}</p>
+                  <div className="lab" />
+                  {F1.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1]))}
+                  <p className="note">{t.zn}</p>
+                  <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.brutto) || !num(v.lohnsteuer)} />
+                </>
+              )}
+              {stage === 2 && (
+                <>
+                  {F2.map((f) => field(f, f[1]))}
+                  <Nav back={() => setStage(1)} next={() => setStage(3)} nextLabel={t.refund + " →"} />
+                </>
+              )}
             </>
           )}
-          {stage === 2 && (
+          {married && stage === 1 && (
             <>
-              {F2.map((f) => field(f, f[1]))}
-              <Nav back={() => setStage(1)} next={() => setStage(3)} nextLabel={t.refund + " →"} />
+              <h2>{t.s1} · {year}</h2>
+              {personStage("a_", t.pa)}
+              <p className="note">{t.zn}</p>
+              <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.a_brutto) || !num(v.a_lohnsteuer)} />
+            </>
+          )}
+          {married && stage === 2 && (
+            <>
+              <h2>{t.s1} · {year}</h2>
+              {personStage("b_", t.pb)}
+              <Nav back={() => setStage(1)} next={() => setStage(3)} disabled={!num(v.b_brutto) || !num(v.b_lohnsteuer)} />
+            </>
+          )}
+          {married && stage === 3 && (
+            <>
+              <h2>{t.sh} · {year}</h2>
+              <p className="sub">{t.shd}</p>
+              {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1])}
+              {field(SPENDEN, SPENDEN[1])}
+              {SHARED.map((f) => field(f, f[1]))}
+              <Nav back={() => setStage(2)} next={() => setStage(4)} nextLabel={t.refund + " →"} />
             </>
           )}
         </div>
       )}
 
-      {stage === 3 && out?.err && <div className="card"><div className="warn">{out.err}</div><Nav back={() => setStage(2)} next={() => setStage(0)} nextLabel={t.again} /></div>}
+      {stage === last && out?.err && <div className="card"><div className="warn">{out.err}</div><Nav back={() => setStage(last - 1)} next={() => setStage(0)} nextLabel={t.again} /></div>}
 
-      {stage === 3 && r && (
+      {stage === last && r && (
         <>
           <div className={"hero" + (r.erstattung < 0 ? " due" : "")}>
             <small>{r.erstattung >= 0 ? t.refund : t.due} · {year}</small>
@@ -159,12 +235,14 @@ export default function App() {
           <div className="card" style={{ marginBottom: 16 }}>
             <h2>{t.how}</h2>
             <div className="receipt" style={{ marginTop: 10 }}>
-              <div><span>{t.gross}</span><span>{eur(num(v.brutto), 2)}</span></div>
-              <div><span>− {t.wk}</span><span>{eur(r.werbungskosten.angesetzt)}</span></div>
-              <div><span>− {t.vor}</span><span>{eur(r.vorsorgeAnsatz)}</span></div>
+              <div><span>{t.gross}</span><span>{eur(grossSum, 2)}</span></div>
+              <div><span>− {t.wk}</span><span>{eur(wkSum)}</span></div>
+              <div><span>− {t.vor}</span><span>{eur(r.vorsorgeAnsatz ?? r.vorsorge.summe)}</span></div>
               <div><span>− {t.sa}</span><span>{eur(r.sonderausgabenPauschale)}</span></div>
               <div className="t"><span>= {t.zve}</span><span>{eur(r.zvE)}</span></div>
+              {married && <div><span>{t.split}</span><span>×2</span></div>}
               {r.progressionsSatz && <div><span>Progressionsvorbehalt</span><span>{(r.progressionsSatz * 100).toFixed(2)} %</span></div>}
+              {r.ermaessigung > 0 && <div><span>− {t.gain}</span><span>{eur(r.ermaessigung)}</span></div>}
               <div><span>Einkommensteuer</span><span>{eur(r.einkommensteuer)}</span></div>
               <div><span>Solidaritätszuschlag</span><span>{eur(r.soli, 2)}</span></div>
               {r.kirchensteuer > 0 && <div><span>Kirchensteuer</span><span>{eur(r.kirchensteuer, 2)}</span></div>}
@@ -177,7 +255,7 @@ export default function App() {
             <h2>{t.elster}</h2>
             <p className="sub">{t.elsterD}</p>
             <table><tbody>{rows.map((x, k) => <tr key={k}><td><small>{x[0]}</small>{x[1]}</td><td>{x[2]}</td></tr>)}</tbody></table>
-            <div className="row"><button className="btn ghost" onClick={() => setStage(2)}>{t.back}</button><button className="btn" onClick={copy}>{copied ? t.copied : t.copy}</button></div>
+            <div className="row"><button className="btn ghost" onClick={() => setStage(last - 1)}>{t.back}</button><button className="btn" onClick={copy}>{copied ? t.copied : t.copy}</button></div>
             <p className="note">{t.disc}</p>
             <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => { setV({}); setStage(0); }}>{t.again}</button>
           </div>
