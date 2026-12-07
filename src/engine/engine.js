@@ -119,9 +119,9 @@ export function ermaessigung35a(haushaltsnah = 0, handwerker = 0) {
   return cents(Math.min(0.2 * haushaltsnah, 4000) + Math.min(0.2 * handwerker, 1200));
 }
 
-// Zusammenveranlagung (Splittingtarif), kinderlos, ohne Kirchensteuer.
+// Zusammenveranlagung (Splittingtarif), kinderlos. kirchensteuerSatz: 0 | 0.08 | 0.09.
 // a / b: je Person Lohnsteuerbescheinigung-Felder + Werbungskosten-Felder (siehe estimate).
-export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0 }) {
+export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0, kirchensteuerSatz = 0 }) {
   const p = params(year);
   const persons = [a, b];
   const wk = persons.map((x) => werbungskosten(year, x));
@@ -134,18 +134,24 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const cap = persons.reduce((sum, x) => sum + (((x.kvAGZuschuss || 0) > 0 || (x.pvAGZuschuss || 0) > 0) ? p.sonstigeHoechstbetragMitZuschuss : p.sonstigeHoechstbetragOhneZuschuss), 0);
   const sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
   const vorsorgeSumme = altersvorsorge + sonstige;
-  const pausch = Math.max(2 * p.sonderausgabenPauschbetrag, spenden);
-  const zvE = Math.max(0, einkuenfte[0] + einkuenfte[1] - vorsorgeSumme - pausch);
-
-  const prog = steuerMitProgression(year, zvE, lohnersatz, true);
-  const erm = Math.min(ermaessigung35a(haushaltsnahe, handwerker), prog.steuer);
-  const est = Math.max(0, prog.steuer - Math.floor(erm));
+  const einkSumme = einkuenfte[0] + einkuenfte[1];
+  let kist = 0, pausch = 0, zvE = 0, prog, erm, est;
+  for (let n = 0; n < 25; n++) {
+    pausch = Math.max(2 * p.sonderausgabenPauschbetrag, kist + spenden);
+    zvE = Math.max(0, einkSumme - vorsorgeSumme - pausch);
+    prog = steuerMitProgression(year, zvE, lohnersatz, true);
+    erm = Math.min(ermaessigung35a(haushaltsnahe, handwerker), prog.steuer);
+    est = Math.max(0, prog.steuer - Math.floor(erm));
+    const neu = cents(est * kirchensteuerSatz);
+    if (Math.abs(neu - kist) < 0.005) { kist = neu; break; }
+    kist = neu;
+  }
   const soliSchuld = soli(year, est, true);
-  const geschuldet = cents(est + soliSchuld);
-  const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0), 0));
+  const geschuldet = cents(est + soliSchuld + kist);
+  const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0) + (x.kirchensteuer || 0), 0));
   return {
     werbungskosten: wk, vorsorge: { altersvorsorge, sonstige, basisNetto, summe: vorsorgeSumme }, einkuenfte,
     sonderausgabenPauschale: pausch, zvE, tarifSteuer: prog.steuer, progressionsSatz: prog.satz, ermaessigung: erm,
-    einkommensteuer: est, soli: soliSchuld, kirchensteuer: 0, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],
+    einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],
   };
 }

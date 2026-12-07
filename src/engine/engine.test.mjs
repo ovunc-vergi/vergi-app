@@ -142,5 +142,13 @@ check("2021 Zusammenveranlagung: zvE 159.547, ESt 49.960, Soli 1.909,71", () => 
   assert.equal(r.einkommensteuer, 49960);
   assert.equal(r.soli, 1909.71);
 });
+check("Zusammenveranlagung mit Kirchensteuer: Kirchensteuer > 0, zvE sinkt, ESt sinkt, Satz 0 = bisher", () => {
+  const o = estimateJoint({ year: 2021, a: A21, b: B21, lohnersatz: 13907, haushaltsnahe: 845, handwerker: 355 });
+  const k = estimateJoint({ year: 2021, a: A21, b: B21, lohnersatz: 13907, haushaltsnahe: 845, handwerker: 355, kirchensteuerSatz: 0.09 });
+  assert.equal(o.kirchensteuer, 0);
+  assert.ok(k.kirchensteuer > 0 && k.zvE < o.zvE && k.einkommensteuer < o.einkommensteuer);
+  assert.ok(Math.abs(k.kirchensteuer - k.einkommensteuer * 0.09) < 0.01);
+  assert.equal(k.sonderausgabenPauschale, Math.max(72, k.kirchensteuer));
+});
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

@@ -45,14 +45,14 @@ const SHARED = [
   ["haushaltsnahe", "€", "Haushaltsnahe Dienstleistungen (§ 35a)", L("Ev hizmetleri (temizlik, bahçe vb.), işçilik + malzeme dahil toplam", "Household services (cleaning, garden etc.), total paid")],
   ["handwerker", "€", "Handwerkerleistungen (§ 35a)", L("Usta işçiliği (yalnızca işçilik kısmı, malzeme hariç)", "Craftsmen labour only (without materials)")],
 ];
-const F1P = F1.filter((f) => f[0] !== "lohnersatz" && f[0] !== "kirchensteuer");
+const F1P = F1.filter((f) => f[0] !== "lohnersatz");
 const F2P = F2.filter((f) => f[0] !== "spenden");
 const LOHNERSATZ = F1.find((f) => f[0] === "lohnersatz");
 const SPENDEN = F2.find((f) => f[0] === "spenden");
 const MORE = {
-  tr: { status: "Medeni durum", single: "Bekârım", married: "Evliyim, ortak beyan", pa: "1. kişi", pb: "2. kişi", sh: "Ortak giderler", shd: "Çift olarak ortak giriliyor. Boş bırakabilirsin.", scopeM: "Evliyim (ortak beyan), çocuğumuz yok, kilise vergisi ödemiyoruz", warnM: "Ortak beyan şimdilik çocuksuz ve kilise vergisiz çiftler için hesaplar.", personD: "Bu kişinin Lohnsteuerbescheinigung satırları ve kendi giderleri.", gain: "Ev/usta indirimi (§ 35a)", split: "Splittingtarif" },
-  en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing), have no children and pay no church tax", warnM: "Joint filing currently works for couples without children and without church tax.", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
-  de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung), haben keine Kinder und zahlen keine Kirchensteuer", warnM: "Die Zusammenveranlagung rechnet derzeit für Paare ohne Kinder und ohne Kirchensteuer.", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
+  tr: { status: "Medeni durum", single: "Bekârım", married: "Evliyim, ortak beyan", pa: "1. kişi", pb: "2. kişi", sh: "Ortak giderler", shd: "Çift olarak ortak giriliyor. Boş bırakabilirsin.", scopeM: "Evliyim (ortak beyan), çocuğumuz yok", warnM: "Ortak beyan şimdilik çocuksuz çiftler için hesaplar.", personD: "Bu kişinin Lohnsteuerbescheinigung satırları ve kendi giderleri.", gain: "Ev/usta indirimi (§ 35a)", split: "Splittingtarif" },
+  en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing) and have no children", warnM: "Joint filing currently works for couples without children.", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
+  de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung) und haben keine Kinder", warnM: "Die Zusammenveranlagung rechnet derzeit für Paare ohne Kinder.", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
 };
 for (const k of Object.keys(MORE)) Object.assign(T[k], MORE[k]);
 
@@ -88,7 +88,7 @@ export default function App() {
         [...F1, ...F2].forEach((f) => (i[f[0]] = num(v[f[0]])));
         return { r: estimate(i) };
       }
-      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden) }), joint: true };
+      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church }), joint: true };
     } catch (e) {
       return { err: e.message };
     }
@@ -142,7 +142,7 @@ export default function App() {
     <>
       <div className="lab">{who}</div>
       <p className="sub">{t.personD}</p>
-      {F1P.map((f) => field(f, "Z. " + f[1], pre))}
+      {F1P.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1], pre))}
       <div className="lab" />
       {F2P.map((f) => field(f, f[1], pre))}
     </>
@@ -198,6 +198,9 @@ export default function App() {
           {married && stage === 1 && (
             <>
               <h2>{t.s1} · {year}</h2>
+              <div className="lab">{t.church}</div>
+              <div className="pills">{[[0, t.none], [0.08, "8 %"], [0.09, "9 %"]].map(([s, n]) => <button key={s} className={"pill" + (church === s ? " on" : "")} onClick={() => setChurch(s)}>{n}</button>)}</div>
+              <p className="note">{t.ch}</p>
               {personStage("a_", t.pa)}
               <p className="note">{t.zn}</p>
               <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.a_brutto) || !num(v.a_lohnsteuer)} />
