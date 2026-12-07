@@ -85,7 +85,7 @@ function Datenschutz() {
 export default function Legal({ page }) {
   return (
     <div className="card legal">
-      <a className="btn ghost" href="#/" style={{ display: "inline-block", textDecoration: "none", marginBottom: 12 }}>← Steuerkompass</a>
+      <a className="btn ghost" href="#/" style={{ display: "inline-block", textDecoration: "none", marginBottom: 12 }}>← Taxuvi</a>
       {isDraft && <div className="warn alert">ENTWURF: Die Angaben in src/legal.js sind noch Platzhalter. Vor der Veröffentlichung ausfüllen.</div>}
       {page === "impressum" ? <Impressum /> : <Datenschutz />}
     </div>

@@ -3,7 +3,7 @@ import { UK, AR } from "./i18n-extra.js";
 import Legal from "./Legal.jsx";
 import { estimate, vergleich, behindertenPauschbetrag } from "./engine/engine.js";
 
-const BRAND = "Steuerkompass"; // çalışma adı: yalnızca burada değişir
+const BRAND = "Taxuvi"; // marka adı
 const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
 const YEARS = TEST ? [2025, 2024, 2023, 2022, 2021] : [2025, 2024, 2023]; // ?test=1 schaltet 2022 und 2021 für Vergleichstests frei
 const LANGS = [["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"], ["uk", "Українська"], ["ar", "العربية"]];
