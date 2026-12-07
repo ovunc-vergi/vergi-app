@@ -372,4 +372,22 @@ check("Zusammenveranlagung: Sparer-Pauschbetrag 2.000 gemeinsam, Behinderung bei
   assert.equal(j.behinderung, 1140 + 2840);
 });
 
+check("Türkische SGK-Rente 12.000 €, Beginn 2014 (68 %): 6.698 € steuerpflichtig, 1.360 € Progressionsvorbehalt (IWW-Beispiel)", () => {
+  const r = rentenEinkuenfte({ auslandRente: 12000, auslandRenteBeginn: 2014 });
+  assert.equal(r.ausland.progression, 1360);
+  assert.equal(r.ausland.deutsch, 6800);
+  assert.equal(r.einkuenfte, 6698);
+});
+check("Türkische Rente bis 10.000 €: voll in Deutschland, kein Progressionsanteil; Pauschbetrag 102 nur einmal bei zwei Renten", () => {
+  const a = rentenEinkuenfte({ auslandRente: 9000, auslandRenteBeginn: 2025 });
+  assert.equal(a.ausland.progression, 0);
+  const b = rentenEinkuenfte({ rente: 5000, renteBeginn: 2025, auslandRente: 5000, auslandRenteBeginn: 2025 });
+  assert.equal(b.einkuenfte, 2 * (5000 - Math.ceil(5000 * 0.165)) - 102);
+});
+check("Türkische Rente über 10.000 € erhöht den Steuersatz (Progressionsvorbehalt)", () => {
+  const base = { year: 2025, brutto: 30000, lohnsteuer: 3000 };
+  const x = estimate({ ...base, auslandRente: 10000, auslandRenteBeginn: 2020 }), y = estimate({ ...base, auslandRente: 30000, auslandRenteBeginn: 2020 });
+  assert.ok(y.progressionsSatz > 0 && x.progressionsSatz === null);
+});
+
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

@@ -69,15 +69,28 @@ export function besteuerungsanteil(beginn) {
 }
 export const RENTNER_PAUSCHBETRAG = 102; // Werbungskosten-Pauschbetrag für Renten (§ 9a Nr. 3 EStG)
 
-// Anlage R: Rentenfreibetrag wird aufgerundet, der Rest ist steuerpflichtig (vereinfacht: ohne spätere Rentenanpassungen)
+// Anlage R: Rentenfreibetrag wird aufgerundet, der Rest ist steuerpflichtig (vereinfacht: ohne spätere Rentenanpassungen).
+// Türkische gesetzliche Rente (SGK/Bağ-Kur), DBA Türkei Art. 18: bis 10.000 € brutto pro Jahr in Deutschland steuerpflichtig, der übersteigende Teil
+// ist in Deutschland frei (Progressionsvorbehalt). Quelle: IWW 2015 nach BMF 11.12.2014, nicht an aktueller Quelle geprüft.
+export const DBA_TR_GRENZE = 10000;
 export function rentenEinkuenfte(i) {
   const rente = i.rente || 0;
-  if (!(rente > 0)) return { rente: 0, anteil: 0, freibetrag: 0, steuerpflichtig: 0, einkuenfte: 0 };
-  const anteil = besteuerungsanteil(i.renteBeginn);
-  const freibetrag = Math.ceil((rente * (100 - anteil)) / 100 - 1e-9);
+  const anteil = rente > 0 ? besteuerungsanteil(i.renteBeginn) : 0;
+  const freibetrag = rente > 0 ? Math.ceil((rente * (100 - anteil)) / 100 - 1e-9) : 0;
   const steuerpflichtig = Math.max(0, rente - freibetrag);
-  return { rente, anteil, freibetrag, steuerpflichtig, einkuenfte: Math.max(0, steuerpflichtig - RENTNER_PAUSCHBETRAG) };
+  const ar = i.auslandRente || 0;
+  let ausland = { rente: 0, anteil: 0, deutsch: 0, progression: 0 };
+  if (ar > 0) {
+    const an = besteuerungsanteil(i.auslandRenteBeginn);
+    const gesamt = Math.max(0, ar - Math.ceil((ar * (100 - an)) / 100 - 1e-9));
+    const anteilDE = Math.min(1, DBA_TR_GRENZE / ar);
+    ausland = { rente: ar, anteil: an, deutsch: cents(gesamt * anteilDE), progression: cents(gesamt * (1 - anteilDE)) };
+  }
+  const summe = steuerpflichtig + ausland.deutsch;
+  return { rente, anteil, freibetrag, steuerpflichtig, ausland, einkuenfte: summe > 0 ? Math.max(0, summe - RENTNER_PAUSCHBETRAG) : 0 };
 }
+// Beträge für den Progressionsvorbehalt aus Auslandseinkünften (steuerfrei) und dem DBA-freien Teil türkischer Renten
+export const progZusatz = (x) => (x.auslandFrei || 0) + rentenEinkuenfte(x).ausland.progression;
 
 // Anlage V: Überschuss der Mieteinnahmen über die Werbungskosten (inkl. AfA, Zinsen); Verlust möglich
 export function vermietung(i) {
@@ -134,7 +147,7 @@ export function vorsorge(year, i) {
   const altersvorsorge = Math.ceil(basisRV * p.altersvorsorgeProzent - 1e-9) - rvAG; // aufrunden (Bescheid 2021/2022)
 
   const kv = Math.ceil(i.kv || 0);
-  const nurRente = (i.rente || 0) > 0 && !((i.brutto || 0) > 0) && !((i.einnahmen || 0) > 0); // Rentner haben keinen Krankengeldanspruch: keine 4 %-Kürzung
+  const nurRente = ((i.rente || 0) > 0 || (i.auslandRente || 0) > 0) && !((i.brutto || 0) > 0) && !((i.einnahmen || 0) > 0); // Rentner haben keinen Krankengeldanspruch: keine 4 %-Kürzung
   const kuerzung = Math.floor(Math.max(0, (i.kv || 0) - (i.kvAGZuschuss || 0)) * (i.krankengeldKuerzung ?? (nurRente ? 0 : 0.04)));
   const pv = Math.ceil(i.pv || 0);
   const agErstattung = Math.floor(i.kvAGZuschuss || 0) + Math.floor(i.pvAGZuschuss || 0);
@@ -183,7 +196,7 @@ function estimateCore(i, kapExtra = 0) {
   const kd = kinderRechnung(i.year, { kinder: i.kinder, kinderMonate: i.kinderMonate, faktor: i.kinderFreibetragAllein ? 1 : 0.5, betreuungskosten: i.betreuungskosten });
   const entl = i.alleinerziehend ? entlastungsbetrag(i.year, kd.anzahl, Math.max(0, ...kd.monate)) : 0;
   const re = rentenEinkuenfte(i), vv = vermietung(i), beh = behindertenPauschbetrag(i.gdb, i.hilflos);
-  const prog = (i.lohnersatz || 0) + (i.auslandFrei || 0);
+  const prog = (i.lohnersatz || 0) + progZusatz(i);
 
   const satz = i.kirchensteuerSatz || 0;
   let kist = 0, estOhne = 0, estMit = 0, zvE = 0, pausch = p.sonderausgabenPauschbetrag, satzProg = null;
@@ -308,7 +321,7 @@ export function estimateSeparate({ year, a, b, haushaltsnahe = 0, handwerker = 0
 
 // Ortak vs. ayrı: positive vorteil = Zusammenveranlagung besser
 export function vergleich(input) {
-  const joint = estimateJoint({ ...input, lohnersatz: (input.a.lohnersatz || 0) + (input.b.lohnersatz || 0) + (input.a.auslandFrei || 0) + (input.b.auslandFrei || 0) });
+  const joint = estimateJoint({ ...input, lohnersatz: (input.a.lohnersatz || 0) + (input.b.lohnersatz || 0) + progZusatz(input.a) + progZusatz(input.b) });
   if (Array.isArray(input.kinderFaktor) && input.kinderFaktor.some((f) => f !== 1)) return { joint, separate: null, vorteil: 0, besser: null }; // Stiefkinder: Einzelveranlagung nicht vergleichbar
   const separate = estimateSeparate(input);
   const vorteil = cents(joint.erstattung - separate.erstattung);
