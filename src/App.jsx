@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { UK, AR } from "./i18n-extra.js";
+import Legal from "./Legal.jsx";
 import { estimate, vergleich } from "./engine/engine.js";
 
 const BRAND = "Steuerkompass"; // çalışma adı: yalnızca burada değişir
@@ -118,6 +119,9 @@ export default function App() {
   });
   const setLang = (c) => { setLangState(c); try { localStorage.setItem("lang", c); } catch {} };
   const [tried, setTried] = useState(false);
+  const [hash, setHash] = useState(() => (typeof location !== "undefined" ? location.hash : ""));
+  useEffect(() => { const f = () => { setHash(location.hash); try { window.scrollTo({ top: 0 }); } catch {} }; window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  const legalPage = hash === "#/impressum" ? "impressum" : hash === "#/datenschutz" ? "datenschutz" : null;
   const [year, setYear] = useState(2025);
   const [status, setStatus] = useState("single");
   const [work, setWork] = useState("emp");
@@ -305,7 +309,8 @@ export default function App() {
         <div className="pills">{LANGS.map(([c, n]) => <button key={c} className={"pill" + (lang === c ? " on" : "")} onClick={() => setLang(c)}>{n}</button>)}</div>
       </header>
 
-      {stage === 0 && (
+      {legalPage && <Legal page={legalPage} />}
+      {!legalPage && stage === 0 && (
         <div className="card">
           <h1>{t.tag}</h1>
           <p className="sub">{t.priv}</p>
@@ -326,7 +331,7 @@ export default function App() {
         </div>
       )}
 
-      {cur && (
+      {!legalPage && cur && (
         <div className="card">
           <div className="dots">{Array.from({ length: last }, (_, n) => <span key={n} className={n < stage ? "on" : ""} />)}</div>
           <h2>{title} · {year}</h2>
@@ -390,9 +395,9 @@ export default function App() {
         </div>
       )}
 
-      {stage === last && out?.err && <div className="card"><div className="warn">{out.err}</div><Nav back={() => setStage(last - 1)} next={() => setStage(0)} nextLabel={t.again} /></div>}
+      {!legalPage && stage === last && out?.err && <div className="card"><div className="warn">{out.err}</div><Nav back={() => setStage(last - 1)} next={() => setStage(0)} nextLabel={t.again} /></div>}
 
-      {stage === last && r && (
+      {!legalPage && stage === last && r && (
         <>
           <div className={"hero" + (r.erstattung < 0 ? " due" : "")}>
             <small>{r.erstattung >= 0 ? t.refund : t.due} · {year}</small>
@@ -446,6 +451,10 @@ export default function App() {
           </div>
         </>
       )}
+      <footer className="foot">
+        <span>{BRAND} · {t.disc}</span>
+        <span><a href="#/impressum">Impressum</a> · <a href="#/datenschutz">Datenschutz</a></span>
+      </footer>
     </div>
   );
 }

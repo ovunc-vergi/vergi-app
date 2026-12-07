@@ -28,3 +28,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:8px 4px;bord
 .rtl .receipt div span:last-child,.rtl td:last-child,.rtl .hero strong{direction:ltr;unicode-bidi:isolate}
 .rtl td:last-child{text-align:left}
 .rtl .lb input{text-align:start}
+
+.foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.foot a{color:var(--ink);text-underline-offset:3px}
+.legal h1{font-size:clamp(26px,5vw,34px)}.legal h2{font-size:18px;margin:22px 0 4px}.legal p{margin:6px 0;line-height:1.6;font-size:15px}
+.legal{direction:ltr;text-align:left}
