@@ -66,26 +66,52 @@ export function vorsorge(year, i) {
   return { altersvorsorge, kuerzung, basisNetto, sonstige, summe: altersvorsorge + sonstige };
 }
 
-// Steuerklasse I / Grundtarif, kinderlos. kirchensteuerSatz: 0 | 0.08 | 0.09
+
+// --- Kinder -------------------------------------------------------------
+// monate: Zahl (für alle Kinder gleich) oder Liste je Kind. faktor: 1 (beide Eltern / Freibetrag allein) oder 0.5 (Elternteil allein veranlagt)
+export function kinderRechnung(year, { kinder = 0, kinderMonate = 12, faktor = 1, betreuungskosten = 0 } = {}) {
+  const p = params(year);
+  const n = Math.max(0, Math.floor(kinder));
+  const cl = (m) => Math.min(12, Math.max(0, Math.floor(m ?? 12)));
+  const arr = Array.from({ length: n }, (_, k) => cl(Array.isArray(kinderMonate) ? (kinderMonate[k] ?? 12) : kinderMonate));
+  const kfb = n ? need(p, "kinderfreibetrag", year) : 0;
+  const freibetrag = Math.floor(arr.reduce((x, m) => x + (m * kfb) / 12, 0) * faktor);
+  const kindergeldGesamt = arr.reduce((x, m, k) => x + p.kindergeld[Math.min(k, 3)] * m, 0);
+  const betreuung = n ? Math.floor(Math.min(betreuungskosten * p.betreuungSatz, p.betreuungMax * n)) : 0;
+  return { anzahl: n, monate: arr, freibetrag, kindergeld: kindergeldGesamt * faktor, kindergeldGesamt, betreuung };
+}
+
+// Entlastungsbetrag für Alleinerziehende (§ 24b EStG), Steuerklasse II
+export function entlastungsbetrag(year, anzahl, monate = 12) {
+  if (!anzahl) return 0;
+  const p = params(year);
+  return Math.floor(((need(p, "entlastungsbetrag", year) + 240 * (anzahl - 1)) * Math.min(12, monate)) / 12);
+}
+
+// Steuerklasse I oder II (Alleinerziehende) / Grundtarif. kirchensteuerSatz: 0 | 0.08 | 0.09
 export function estimate(i) {
   const p = params(i.year);
   const wk = werbungskosten(i.year, i);
   const v = vorsorge(i.year, i);
   const vorsorgeAnsatz = i.vorsorgeOverride ?? v.summe;
+  const kd = kinderRechnung(i.year, { kinder: i.kinder, kinderMonate: i.kinderMonate, faktor: i.kinderFreibetragAllein ? 1 : 0.5, betreuungskosten: i.betreuungskosten });
+  const entl = i.alleinerziehend ? entlastungsbetrag(i.year, kd.anzahl, Math.max(0, ...kd.monate)) : 0;
 
   const satz = i.kirchensteuerSatz || 0;
-  let kist = 0, est = 0, zvE = 0, pausch = p.sonderausgabenPauschbetrag, satzProg = null;
+  let kist = 0, estOhne = 0, estMit = 0, zvE = 0, pausch = p.sonderausgabenPauschbetrag, satzProg = null;
   for (let n = 0; n < 25; n++) {
     pausch = Math.max(p.sonderausgabenPauschbetrag, kist + (i.spenden || 0));
-    zvE = Math.max(0, Math.floor(i.brutto - wk.angesetzt - vorsorgeAnsatz - pausch));
-    const prog = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, false);
-    est = prog.steuer; satzProg = prog.satz;
-    const neu = cents(est * satz);
+    zvE = Math.max(0, Math.floor(i.brutto - wk.angesetzt - entl - vorsorgeAnsatz - pausch - kd.betreuung));
+    const ohne = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, false);
+    const mit = kd.freibetrag ? steuerMitProgression(i.year, Math.max(0, zvE - kd.freibetrag), i.lohnersatz || 0, false) : ohne;
+    estOhne = ohne.steuer; estMit = mit.steuer; satzProg = mit.satz;
+    const neu = cents(estMit * satz); // Kirchensteuer/Soli immer auf ESt mit Kinderfreibetrag
     if (Math.abs(neu - kist) < 0.005) { kist = neu; break; }
     kist = neu;
   }
-
-  const soliSchuld = soli(i.year, est);
+  const freibetragGuenstiger = kd.freibetrag > 0 && estOhne - estMit > kd.kindergeld;
+  const est = freibetragGuenstiger ? estMit + Math.floor(kd.kindergeld) : estOhne;
+  const soliSchuld = soli(i.year, estMit);
   const geschuldet = cents(est + soliSchuld + kist);
   const gezahlt = cents(Math.round(i.lohnsteuer || 0) + (i.soli || 0) + (i.kirchensteuer || 0));
 
@@ -94,8 +120,9 @@ export function estimate(i) {
     warnings.push("Soli-Freigrenze dieses Jahres ist noch nicht verifiziert");
   }
   return {
-    werbungskosten: wk, vorsorge: v, vorsorgeAnsatz, sonderausgabenPauschale: pausch,
+    werbungskosten: wk, vorsorge: v, vorsorgeAnsatz, sonderausgabenPauschale: pausch, entlastungsbetrag: entl,
     zvE, einkommensteuer: est, progressionsSatz: satzProg, soli: soliSchuld, kirchensteuer: kist,
+    kinder: { ...kd, ersparnis: estOhne - estMit, freibetragGuenstiger },
     geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings,
   };
 }
@@ -135,11 +162,8 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
   const vorsorgeSumme = altersvorsorge + sonstige;
   const einkSumme = einkuenfte[0] + einkuenfte[1];
-  const monate = Math.min(12, Math.max(0, Math.floor(kinderMonate)));
-  const n = Math.max(0, Math.floor(kinder));
-  const freibetrag = Math.floor((n * monate * need(p, "kinderfreibetrag", year)) / 12);
-  const kindergeld = Array.from({ length: n }, (_, k) => p.kindergeld[Math.min(k, 3)] * monate).reduce((x, y) => x + y, 0);
-  const betreuung = n ? Math.floor(Math.min(betreuungskosten * p.betreuungSatz, p.betreuungMax * n)) : 0;
+  const kd = kinderRechnung(year, { kinder, kinderMonate, faktor: 1, betreuungskosten });
+  const { freibetrag, kindergeld, betreuung } = kd;
   let kist = 0, pausch = 0, zvE = 0, estOhne = 0, estMit = 0, progMit, erm;
   for (let it = 0; it < 25; it++) {
     pausch = Math.max(2 * p.sonderausgabenPauschbetrag, kist + spenden);
@@ -156,14 +180,14 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const prog = progMit;
   const ersparnis = estOhne - estMit;
   const freibetragGuenstiger = freibetrag > 0 && ersparnis > kindergeld;
-  const est = freibetragGuenstiger ? estMit + kindergeld : estOhne;
+  const est = freibetragGuenstiger ? estMit + Math.floor(kindergeld) : estOhne;
   const soliSchuld = soli(year, estMit, true);
   const geschuldet = cents(est + soliSchuld + kist);
   const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0) + (x.kirchensteuer || 0), 0));
   return {
     werbungskosten: wk, vorsorge: { altersvorsorge, sonstige, basisNetto, summe: vorsorgeSumme }, einkuenfte,
     sonderausgabenPauschale: pausch, zvE, tarifSteuer: prog.steuer, progressionsSatz: prog.satz, ermaessigung: erm,
-    kinder: { anzahl: n, monate, freibetrag, kindergeld, ersparnis, freibetragGuenstiger, betreuung },
+    kinder: { ...kd, ersparnis, freibetragGuenstiger },
     einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],
   };
 }

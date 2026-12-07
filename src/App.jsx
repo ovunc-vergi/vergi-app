@@ -8,9 +8,9 @@ const LANGS = [["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"]];
 const LOC = { tr: "tr-TR", en: "en-GB", de: "de-DE" };
 
 const T = {
-  tr: { tag: "Almanya'da vergi iadeni anla. ELSTER'e güvenle gir.", year: "Vergi yılı", scope: "Maaşlıyım, bekârım (Steuerklasse I) ve çocuğum yok", warn: "Bu sürüm yalnızca bekâr, çocuksuz, maaşlı çalışanlar için doğru hesaplar. Diğer durumlar yakında.", go: "Başla", next: "İleri", back: "Geri", priv: "Verilerin sunucuya gönderilmez, cihazından çıkmaz.", s1: "Lohnsteuerbescheinigung", s1d: "Yıllık maaş belgendeki satırları olduğu gibi gir. Kenardaki numara belgedeki satırdır.", s2: "Giderler", s2d: "Sadece yaşadıklarını doldur, gerisi boş kalabilir.", church: "Kilise vergisi", none: "Yok", ch: "%8 Bayern ve Baden-Württemberg, %9 diğer eyaletler", refund: "Tahmini iade", due: "Tahmini ek ödeme", note: "Bu bir tahmindir, Finanzamt kararı değildir.", how: "Nasıl hesapladık", gross: "Brüt maaş", wk: "Werbungskosten (uygulanan)", vor: "Vorsorge (sigortalar)", sa: "Sonderausgaben-Pauschale", zve: "Vergilendirilecek gelir", paid: "Zaten ödenen", res: "Fark", elster: "ELSTER kopya kağıdı", elsterD: "Mein ELSTER'de şu alanlara yaz. Sigorta kalemleri çoğu zaman kendiliğinden gelir.", copy: "Kopyala", copied: "Kopyalandı ✓", again: "Baştan başla", zn: "Satır numaraları 2021, 2022 ve 2025 formlarında aynıdır. Yine de Almanca ad esastır.", disc: "Bilgilendirme amaçlıdır, vergi danışmanlığı değildir." },
-  en: { tag: "Understand your German tax refund. Enter ELSTER with confidence.", year: "Tax year", scope: "I am employed, single (Steuerklasse I) and have no children", warn: "This version is accurate only for single, childless employees. Other cases are coming.", go: "Start", next: "Next", back: "Back", priv: "Your data is never sent to a server. It stays on your device.", s1: "Lohnsteuerbescheinigung", s1d: "Copy the lines from your annual wage statement as they are. The side number is the line on the document.", s2: "Expenses", s2d: "Fill in only what applies, leave the rest empty.", church: "Church tax", none: "None", ch: "8% Bayern and Baden-Württemberg, 9% other states", refund: "Estimated refund", due: "Estimated payment due", note: "This is an estimate, not a decision by the Finanzamt.", how: "How we calculated", gross: "Gross salary", wk: "Werbungskosten (applied)", vor: "Vorsorge (insurance)", sa: "Sonderausgaben lump sum", zve: "Taxable income", paid: "Already paid", res: "Difference", elster: "ELSTER cheat sheet", elsterD: "Enter these in Mein ELSTER. Insurance items are often pre-filled.", copy: "Copy", copied: "Copied ✓", again: "Start over", zn: "Line numbers are the same on the 2021, 2022 and 2025 forms. The German name is still what counts.", disc: "For information only, not tax advice." },
-  de: { tag: "Verstehe deine Steuererstattung. Gib sie sicher in ELSTER ein.", year: "Steuerjahr", scope: "Ich bin angestellt, ledig (Steuerklasse I) und habe keine Kinder", warn: "Diese Version rechnet nur für ledige, kinderlose Angestellte korrekt. Weitere Fälle folgen.", go: "Los geht's", next: "Weiter", back: "Zurück", priv: "Deine Daten werden nie an einen Server gesendet. Sie bleiben auf deinem Gerät.", s1: "Lohnsteuerbescheinigung", s1d: "Übernimm die Zeilen deiner Jahresbescheinigung unverändert. Die Nummer am Rand ist die Zeile im Dokument.", s2: "Ausgaben", s2d: "Fülle nur aus, was zutrifft, der Rest bleibt leer.", church: "Kirchensteuer", none: "Keine", ch: "8 % Bayern und Baden-Württemberg, 9 % übrige Länder", refund: "Voraussichtliche Erstattung", due: "Voraussichtliche Nachzahlung", note: "Dies ist eine Schätzung, kein Bescheid des Finanzamts.", how: "So haben wir gerechnet", gross: "Bruttoarbeitslohn", wk: "Werbungskosten (angesetzt)", vor: "Vorsorgeaufwendungen", sa: "Sonderausgaben-Pauschbetrag", zve: "Zu versteuerndes Einkommen", paid: "Bereits gezahlt", res: "Differenz", elster: "ELSTER-Spickzettel", elsterD: "Trage diese Werte in Mein ELSTER ein. Versicherungsdaten sind oft vorausgefüllt.", copy: "Kopieren", copied: "Kopiert ✓", again: "Neu starten", zn: "Die Zeilennummern sind auf den Formularen 2021, 2022 und 2025 identisch. Maßgeblich bleibt die deutsche Bezeichnung.", disc: "Nur zur Information, keine Steuerberatung." },
+  tr: { tag: "Almanya'da vergi iadeni anla. ELSTER'e güvenle gir.", year: "Vergi yılı", scope: "Maaşlıyım ve bekârım (Steuerklasse I veya II)", warn: "Bu sürüm maaşlı, bekâr çalışanlar için hesaplar (çocuklu tek ebeveyn dahil). Diğer durumlar yakında.", go: "Başla", next: "İleri", back: "Geri", priv: "Verilerin sunucuya gönderilmez, cihazından çıkmaz.", s1: "Lohnsteuerbescheinigung", s1d: "Yıllık maaş belgendeki satırları olduğu gibi gir. Kenardaki numara belgedeki satırdır.", s2: "Giderler", s2d: "Sadece yaşadıklarını doldur, gerisi boş kalabilir.", church: "Kilise vergisi", none: "Yok", ch: "%8 Bayern ve Baden-Württemberg, %9 diğer eyaletler", refund: "Tahmini iade", due: "Tahmini ek ödeme", note: "Bu bir tahmindir, Finanzamt kararı değildir.", how: "Nasıl hesapladık", gross: "Brüt maaş", wk: "Werbungskosten (uygulanan)", vor: "Vorsorge (sigortalar)", sa: "Sonderausgaben-Pauschale", zve: "Vergilendirilecek gelir", paid: "Zaten ödenen", res: "Fark", elster: "ELSTER kopya kağıdı", elsterD: "Mein ELSTER'de şu alanlara yaz. Sigorta kalemleri çoğu zaman kendiliğinden gelir.", copy: "Kopyala", copied: "Kopyalandı ✓", again: "Baştan başla", zn: "Satır numaraları 2021, 2022 ve 2025 formlarında aynıdır. Yine de Almanca ad esastır.", disc: "Bilgilendirme amaçlıdır, vergi danışmanlığı değildir." },
+  en: { tag: "Understand your German tax refund. Enter ELSTER with confidence.", year: "Tax year", scope: "I am employed and single (Steuerklasse I or II)", warn: "This version covers employed single people (single parents included). Other cases are coming.", go: "Start", next: "Next", back: "Back", priv: "Your data is never sent to a server. It stays on your device.", s1: "Lohnsteuerbescheinigung", s1d: "Copy the lines from your annual wage statement as they are. The side number is the line on the document.", s2: "Expenses", s2d: "Fill in only what applies, leave the rest empty.", church: "Church tax", none: "None", ch: "8% Bayern and Baden-Württemberg, 9% other states", refund: "Estimated refund", due: "Estimated payment due", note: "This is an estimate, not a decision by the Finanzamt.", how: "How we calculated", gross: "Gross salary", wk: "Werbungskosten (applied)", vor: "Vorsorge (insurance)", sa: "Sonderausgaben lump sum", zve: "Taxable income", paid: "Already paid", res: "Difference", elster: "ELSTER cheat sheet", elsterD: "Enter these in Mein ELSTER. Insurance items are often pre-filled.", copy: "Copy", copied: "Copied ✓", again: "Start over", zn: "Line numbers are the same on the 2021, 2022 and 2025 forms. The German name is still what counts.", disc: "For information only, not tax advice." },
+  de: { tag: "Verstehe deine Steuererstattung. Gib sie sicher in ELSTER ein.", year: "Steuerjahr", scope: "Ich bin angestellt und ledig (Steuerklasse I oder II)", warn: "Diese Version rechnet für ledige Angestellte (auch Alleinerziehende). Weitere Fälle folgen.", go: "Los geht's", next: "Weiter", back: "Zurück", priv: "Deine Daten werden nie an einen Server gesendet. Sie bleiben auf deinem Gerät.", s1: "Lohnsteuerbescheinigung", s1d: "Übernimm die Zeilen deiner Jahresbescheinigung unverändert. Die Nummer am Rand ist die Zeile im Dokument.", s2: "Ausgaben", s2d: "Fülle nur aus, was zutrifft, der Rest bleibt leer.", church: "Kirchensteuer", none: "Keine", ch: "8 % Bayern und Baden-Württemberg, 9 % übrige Länder", refund: "Voraussichtliche Erstattung", due: "Voraussichtliche Nachzahlung", note: "Dies ist eine Schätzung, kein Bescheid des Finanzamts.", how: "So haben wir gerechnet", gross: "Bruttoarbeitslohn", wk: "Werbungskosten (angesetzt)", vor: "Vorsorgeaufwendungen", sa: "Sonderausgaben-Pauschbetrag", zve: "Zu versteuerndes Einkommen", paid: "Bereits gezahlt", res: "Differenz", elster: "ELSTER-Spickzettel", elsterD: "Trage diese Werte in Mein ELSTER ein. Versicherungsdaten sind oft vorausgefüllt.", copy: "Kopieren", copied: "Kopiert ✓", again: "Neu starten", zn: "Die Zeilennummern sind auf den Formularen 2021, 2022 und 2025 identisch. Maßgeblich bleibt die deutsche Bezeichnung.", disc: "Nur zur Information, keine Steuerberatung." },
 };
 
 const L = (tr, en) => ({ tr, en });
@@ -48,8 +48,6 @@ const SHARED = [
 const KIDS = [
   ["kinder", "Anzahl", "Anlage Kind: gemeinsame Kinder", L("Ortak çocuk sayısı (Kindergeld alınan)", "Number of joint children (receiving Kindergeld)"), false,
     { tr: "Sadece ikinizin de çocuğu olan ve yıl boyunca Kindergeld alınan çocuklar. Yoksa boş bırak.", en: "Only children of both of you for whom Kindergeld was received. Leave empty if none.", de: "Nur gemeinsame Kinder mit Kindergeld. Leer lassen, wenn keine." }],
-  ["kinderMonate", "Monate", "Anlage Kind: Anspruchsmonate je Kind", L("Kaç ay Kindergeld alındı (her çocuk için aynı)", "Months of Kindergeld per child (same for each)"), false,
-    { tr: "Tüm yıl için 12. Çocuk yıl içinde doğduysa doğum ayından itibaren say. Boşsa 12 sayılır.", en: "12 for the full year. If born during the year, count from the birth month. Empty counts as 12.", de: "12 für das ganze Jahr. Bei Geburt im Jahr ab Geburtsmonat zählen. Leer gilt als 12." }],
   ["betreuungskosten", "€", "Kinderbetreuungskosten (Rechnung, unbar bezahlt)", L("Kreş/bakım giderleri toplamı (faturalı, havale ile)", "Childcare costs total (invoiced, paid by transfer)"), false,
     { tr: "14 yaşına kadar çocuklar için kreş, anaokulu, bakıcı. Nakit olmaz.", en: "Daycare, kindergarten, childminder for children under 14. Cash is not accepted.", de: "Kita, Kindergarten, Tagesmutter für Kinder unter 14. Barzahlung zählt nicht." }],
 ];
@@ -62,6 +60,9 @@ const MORE = {
   en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing). We have no children or only joint children", warnM: "Joint filing currently covers only children of both partners (no single-parent or step-child cases).", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
   de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung). Wir haben keine oder nur gemeinsame Kinder", warnM: "Die Zusammenveranlagung rechnet derzeit nur mit gemeinsamen Kindern beider Partner (keine Alleinerziehenden oder Stiefkinder).", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
 };
+MORE.tr.mk = "Çocuk {i}: Kindergeld alınan ay sayısı"; MORE.tr.mkd = "Tüm yıl için 12. Yıl içinde doğduysa doğum ayından itibaren say."; MORE.tr.al = "Alleinerziehende (Steuerklasse II): çocuğumla tek başıma yaşıyorum"; MORE.tr.fa = "Kinderfreibetrag'ın tamamı bende (diğer ebeveyn vefat etti, nafaka ödemiyor veya bilinmiyor)"; MORE.tr.ent = "Entlastungsbetrag (tek ebeveyn indirimi)";
+MORE.en.mk = "Child {i}: months of Kindergeld"; MORE.en.mkd = "12 for the full year. If born during the year, count from the birth month."; MORE.en.al = "Single parent (Steuerklasse II): I live alone with my child"; MORE.en.fa = "I get the full child allowance (other parent deceased, not paying maintenance or unknown)"; MORE.en.ent = "Single-parent relief (Entlastungsbetrag)";
+MORE.de.mk = "Kind {i}: Monate mit Kindergeld"; MORE.de.mkd = "12 für das ganze Jahr. Bei Geburt im Jahr ab Geburtsmonat zählen."; MORE.de.al = "Alleinerziehend (Steuerklasse II): ich lebe allein mit meinem Kind"; MORE.de.fa = "Ich erhalte den vollen Kinderfreibetrag (anderer Elternteil verstorben, zahlt keinen Unterhalt oder unbekannt)"; MORE.de.ent = "Entlastungsbetrag für Alleinerziehende";
 MORE.tr.kfb = "Kinderfreibetrag uygulandı (Kindergeld'den avantajlı)"; MORE.tr.kgl = "Kindergeld daha avantajlı, Freibetrag uygulanmadı"; MORE.tr.betr = "Çocuk bakım gideri (Sonderausgabe)";
 MORE.en.kfb = "Child allowance applied (better than Kindergeld)"; MORE.en.kgl = "Kindergeld is better, allowance not applied"; MORE.en.betr = "Childcare costs (special expense)";
 MORE.de.kfb = "Kinderfreibetrag angesetzt (günstiger als Kindergeld)"; MORE.de.kgl = "Kindergeld günstiger, Freibetrag nicht angesetzt"; MORE.de.betr = "Kinderbetreuungskosten (Sonderausgabe)";
@@ -84,11 +85,15 @@ export default function App() {
   const [church, setChurch] = useState(0);
   const [v, setV] = useState({});
   const [copied, setCopied] = useState(false);
+  const [allein, setAllein] = useState(false);
+  const [fbAllein, setFbAllein] = useState(false);
   const t = T[lang];
   const married = status === "married";
   const last = married ? 4 : 3;
   const eur = (x, d = 0) => new Intl.NumberFormat(LOC[lang], { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
   const lab = (f) => (lang === "de" ? f[2] : f[3][lang]);
+  const kidMonths = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => { const m = num(v["km_" + k]); return v["km_" + k] === undefined || v["km_" + k] === "" ? 12 : Math.min(12, m); });
+  const kidInput = () => ({ kinder: num(v.kinder), kinderMonate: kidMonths(), betreuungskosten: num(v.betreuungskosten) });
   const pick = (pre, list) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); return o; };
 
   const out = useMemo(() => {
@@ -97,13 +102,14 @@ export default function App() {
       if (!married) {
         const i = { year, kirchensteuerSatz: church };
         [...F1, ...F2].forEach((f) => (i[f[0]] = num(v[f[0]])));
+        Object.assign(i, kidInput(), { alleinerziehend: allein && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein });
         return { r: estimate(i) };
       }
-      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, kinder: num(v.kinder), kinderMonate: num(v.kinderMonate) || 12, betreuungskosten: num(v.betreuungskosten) }), joint: true };
+      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput() }), joint: true };
     } catch (e) {
       return { err: e.message };
     }
-  }, [stage, year, church, v, status]);
+  }, [stage, year, church, v, status, allein, fbAllein]);
 
   const field = (f, z, pre = "") => (
     <label className="field" key={pre + f[0]}>
@@ -136,21 +142,46 @@ export default function App() {
       n("sonstigeWerbungskosten") > 0 && [A, "Übrige Werbungskosten", eur(n("sonstigeWerbungskosten"))],
     ];
   };
+  const kindRows = (res) => res.kinder?.anzahl > 0 ? [
+    ["Anlage Kind", `Kinder: ${res.kinder.anzahl} (Monate: ${res.kinder.monate.join(" / ")})`, eur(res.kinder.kindergeldGesamt)],
+    num(v.betreuungskosten) > 0 && ["Anlage Kind", "Kinderbetreuungskosten (Rechnung, unbar)", eur(num(v.betreuungskosten))],
+    res.entlastungsbetrag > 0 && ["Anlage Kind / Mantelbogen", "Entlastungsbetrag für Alleinerziehende (Steuerklasse II)", eur(res.entlastungsbetrag)],
+  ] : [];
   const rows = r && (married
     ? [...rowsOf("a_", r.werbungskosten[0], t.pa), ...rowsOf("b_", r.werbungskosten[1], t.pb),
       num(v.lohnersatz) > 0 && ["Mantelbogen", "Lohnersatzleistungen (Progressionsvorbehalt)", eur(num(v.lohnersatz))],
       num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
       num(v.haushaltsnahe) > 0 && ["Mantelbogen", "Haushaltsnahe Dienstleistungen (§ 35a)", eur(num(v.haushaltsnahe))],
       num(v.handwerker) > 0 && ["Mantelbogen", "Handwerkerleistungen (§ 35a)", eur(num(v.handwerker))],
-      num(v.kinder) > 0 && ["Anlage Kind", `Kinder: ${num(v.kinder)} × ${num(v.kinderMonate) || 12} Monate (Kindergeld)`, eur(r.kinder.kindergeld)],
-      num(v.betreuungskosten) > 0 && num(v.kinder) > 0 && ["Anlage Kind", "Kinderbetreuungskosten (Rechnung, unbar)", eur(num(v.betreuungskosten))],
+      ...kindRows(r),
     ].filter(Boolean)
-    : [...rowsOf("", r.werbungskosten, ""), num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))]].filter(Boolean));
+    : [...rowsOf("", r.werbungskosten, ""), num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))], ...kindRows(r)].filter(Boolean));
   const copy = async () => {
     try { await navigator.clipboard.writeText(rows.map((x) => `${x[0]} | ${x[1]}: ${x[2]}`).join("\n")); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
   const grossSum = married ? num(v.a_brutto) + num(v.b_brutto) : num(v.brutto);
   const wkSum = married ? r?.werbungskosten[0].angesetzt + r?.werbungskosten[1].angesetzt : r?.werbungskosten.angesetzt;
+  const kidBlock = (showSingle) => (
+    <>
+      <div className="lab">Anlage Kind</div>
+      {KIDS.slice(0, 1).map((f) => field(f, f[1]))}
+      {Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => (
+        <label className="field" key={"km" + k}>
+          <span className="z">Monate</span>
+          <span className="lb"><b>{t.mk.replace("{i}", k + 1)}</b><small>{t.mkd}</small>
+            <input inputMode="numeric" placeholder="12" value={v["km_" + k] ?? ""} onChange={(e) => setV({ ...v, ["km_" + k]: e.target.value })} />
+          </span>
+        </label>
+      ))}
+      {KIDS.slice(1).map((f) => field(f, f[1]))}
+      {showSingle && num(v.kinder) > 0 && (
+        <>
+          <label className="chk"><input type="checkbox" checked={allein} onChange={(e) => setAllein(e.target.checked)} /><span>{t.al}</span></label>
+          <label className="chk"><input type="checkbox" checked={fbAllein} onChange={(e) => setFbAllein(e.target.checked)} /><span>{t.fa}</span></label>
+        </>
+      )}
+    </>
+  );
   const personStage = (pre, who) => (
     <>
       <div className="lab">{who}</div>
@@ -203,6 +234,7 @@ export default function App() {
               {stage === 2 && (
                 <>
                   {F2.map((f) => field(f, f[1]))}
+                  {kidBlock(true)}
                   <Nav back={() => setStage(1)} next={() => setStage(3)} nextLabel={t.refund + " →"} />
                 </>
               )}
@@ -233,8 +265,7 @@ export default function App() {
               {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1])}
               {field(SPENDEN, SPENDEN[1])}
               {SHARED.map((f) => field(f, f[1]))}
-              <div className="lab">Anlage Kind</div>
-              {KIDS.map((f) => field(f, f[1]))}
+              {kidBlock(false)}
               <Nav back={() => setStage(2)} next={() => setStage(4)} nextLabel={t.refund + " →"} />
             </>
           )}
@@ -257,11 +288,12 @@ export default function App() {
               <div><span>− {t.wk}</span><span>{eur(wkSum)}</span></div>
               <div><span>− {t.vor}</span><span>{eur(r.vorsorgeAnsatz ?? r.vorsorge.summe)}</span></div>
               <div><span>− {t.sa}</span><span>{eur(r.sonderausgabenPauschale)}</span></div>
+              {r.entlastungsbetrag > 0 && <div><span>− {t.ent}</span><span>{eur(r.entlastungsbetrag)}</span></div>}
+              {r.kinder?.betreuung > 0 && <div><span>− {t.betr}</span><span>{eur(r.kinder.betreuung)}</span></div>}
               <div className="t"><span>= {t.zve}</span><span>{eur(r.zvE)}</span></div>
               {married && <div><span>{t.split}</span><span>×2</span></div>}
               {r.progressionsSatz && <div><span>Progressionsvorbehalt</span><span>{(r.progressionsSatz * 100).toFixed(2)} %</span></div>}
-              {r.kinder?.betreuung > 0 && <div><span>− {t.betr}</span><span>{eur(r.kinder.betreuung)}</span></div>}
-              {r.kinder?.anzahl > 0 && <div><span>{r.kinder.freibetragGuenstiger ? t.kfb : t.kgl}</span><span>{eur(r.kinder.freibetragGuenstiger ? r.kinder.freibetrag : r.kinder.kindergeld)}</span></div>}
+              {r.kinder?.anzahl > 0 && <div><span>{r.kinder.freibetragGuenstiger ? t.kfb : t.kgl}</span><span>{eur(r.kinder.freibetragGuenstiger ? r.kinder.freibetrag : Math.floor(r.kinder.kindergeld))}</span></div>}
               {r.ermaessigung > 0 && <div><span>− {t.gain}</span><span>{eur(r.ermaessigung)}</span></div>}
               <div><span>Einkommensteuer</span><span>{eur(r.einkommensteuer)}</span></div>
               <div><span>Solidaritätszuschlag</span><span>{eur(r.soli, 2)}</span></div>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { YEARS } from "./years.js";
-import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a } from "./engine.js";
+import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung } from "./engine.js";
 
 let passed = 0, failed = 0;
 const check = (name, fn) => {
@@ -174,6 +174,36 @@ check("Kinder: Betreuungskosten 2025 = 80 % bis 4.800, 2024 = 2/3 bis 4.000 je K
   assert.equal(mitKind({ kinder: 1, betreuungskosten: 10000 }).kinder.betreuung, 4800);
   const r24 = estimateJoint({ year: 2024, a: { ...A21 }, b: { ...B21 }, kinder: 1, betreuungskosten: 3000 });
   assert.equal(r24.kinder.betreuung, 2000);
+});
+
+check("Entlastungsbetrag: 2022 = 4.008, 2025 = 4.260 + 240 je weiteres Kind, anteilig nach Monaten", () => {
+  assert.equal(entlastungsbetrag(2022, 1), 4008);
+  assert.equal(entlastungsbetrag(2025, 1), 4260);
+  assert.equal(entlastungsbetrag(2025, 3), 4740);
+  assert.equal(entlastungsbetrag(2025, 1, 6), 2130);
+  assert.equal(entlastungsbetrag(2025, 0), 0);
+});
+check("Kinder je Kind eigene Monate, hälftiger Freibetrag bei faktor 0.5", () => {
+  const k = kinderRechnung(2025, { kinder: 2, kinderMonate: [12, 6], faktor: 0.5 });
+  assert.equal(k.freibetrag, Math.floor((9600 + 4800) * 0.5));
+  assert.equal(k.kindergeldGesamt, 255 * 12 + 255 * 6);
+  assert.equal(k.kindergeld, (255 * 18) * 0.5);
+});
+check("Alleinerziehend (Steuerklasse II) senkt zvE und Steuer", () => {
+  const basis = { ...fall2022, year: 2025, vorsorgeOverride: 8000 };
+  const o = estimate(basis);
+  const k = estimate({ ...basis, kinder: 1, alleinerziehend: true });
+  assert.equal(k.entlastungsbetrag, 4260);
+  assert.ok(k.zvE < o.zvE && k.einkommensteuer < o.einkommensteuer);
+  const ohneEntl = estimate({ ...basis, kinder: 1 });
+  assert.ok(k.einkommensteuer <= ohneEntl.einkommensteuer);
+});
+check("Einzelperson mit Kind: Kinderfreibetrag nur hälftig, Soli/KiSt auf ESt nach Freibetrag", () => {
+  const basis = { ...fall2022, year: 2025, vorsorgeOverride: 8000, kirchensteuerSatz: 0.09 };
+  const o = estimate(basis), k = estimate({ ...basis, kinder: 1 });
+  assert.equal(k.kinder.freibetrag, 4800);
+  if (!k.kinder.freibetragGuenstiger) assert.equal(k.einkommensteuer, o.einkommensteuer);
+  assert.ok(k.kirchensteuer <= o.kirchensteuer);
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);
