@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { estimate, estimateJoint } from "./engine/engine.js";
+import { estimate, vergleich } from "./engine/engine.js";
 
 const BRAND = "Steuerkompass"; // çalışma adı: yalnızca burada değişir
 const TEST = typeof location !== "undefined" && new URLSearchParams(location.search).has("test");
@@ -60,6 +60,9 @@ const MORE = {
   en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing). We have no children or only joint children", warnM: "Joint filing currently covers only children of both partners (no single-parent or step-child cases).", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
   de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung). Wir haben keine oder nur gemeinsame Kinder", warnM: "Die Zusammenveranlagung rechnet derzeit nur mit gemeinsamen Kindern beider Partner (keine Alleinerziehenden oder Stiefkinder).", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
 };
+MORE.tr.cmpT = "Ortak mı, ayrı mı beyan?"; MORE.tr.cmpJ = "Ortak beyan (Zusammenveranlagung)"; MORE.tr.cmpS = "Ayrı beyan (Einzelveranlagung)"; MORE.tr.cmpJbetter = "Ortak beyan {x} daha avantajlı."; MORE.tr.cmpSbetter = "Ayrı beyan {x} daha avantajlı. Finanzamt'a ayrı beyan istediğini Mantelbogen'de belirtmen gerekir."; MORE.tr.cmpEq = "İki yol da aynı sonucu veriyor."; MORE.tr.cmpN = "Ayrı beyan tahmini: ortak giderler (bağış, § 35a, bakım gideri) yarı yarıya bölündü. Gerçekte gideri kim ödediyse ona yazılabilir, sonuç biraz değişebilir.";
+MORE.en.cmpT = "Joint or separate filing?"; MORE.en.cmpJ = "Joint filing (Zusammenveranlagung)"; MORE.en.cmpS = "Separate filing (Einzelveranlagung)"; MORE.en.cmpJbetter = "Joint filing is better by {x}."; MORE.en.cmpSbetter = "Separate filing is better by {x}. You must request it in the Mantelbogen."; MORE.en.cmpEq = "Both options give the same result."; MORE.en.cmpN = "Separate filing is an estimate: shared costs (donations, § 35a, childcare) were split 50/50. In reality they can be assigned to who paid, which may change the result slightly.";
+MORE.de.cmpT = "Zusammen oder getrennt veranlagen?"; MORE.de.cmpJ = "Zusammenveranlagung"; MORE.de.cmpS = "Einzelveranlagung"; MORE.de.cmpJbetter = "Die Zusammenveranlagung ist um {x} besser."; MORE.de.cmpSbetter = "Die Einzelveranlagung ist um {x} besser. Sie muss im Mantelbogen beantragt werden."; MORE.de.cmpEq = "Beide Varianten ergeben dasselbe Ergebnis."; MORE.de.cmpN = "Einzelveranlagung ist eine Schätzung: gemeinsame Kosten (Spenden, § 35a, Kinderbetreuung) wurden hälftig verteilt. Real können sie dem Zahler zugeordnet werden, das ändert das Ergebnis leicht.";
 MORE.tr.mk = "Çocuk {i}: Kindergeld alınan ay sayısı"; MORE.tr.mkd = "Tüm yıl için 12. Yıl içinde doğduysa doğum ayından itibaren say."; MORE.tr.al = "Alleinerziehende (Steuerklasse II): çocuğumla tek başıma yaşıyorum"; MORE.tr.fa = "Kinderfreibetrag'ın tamamı bende (diğer ebeveyn vefat etti, nafaka ödemiyor veya bilinmiyor)"; MORE.tr.ent = "Entlastungsbetrag (tek ebeveyn indirimi)";
 MORE.en.mk = "Child {i}: months of Kindergeld"; MORE.en.mkd = "12 for the full year. If born during the year, count from the birth month."; MORE.en.al = "Single parent (Steuerklasse II): I live alone with my child"; MORE.en.fa = "I get the full child allowance (other parent deceased, not paying maintenance or unknown)"; MORE.en.ent = "Single-parent relief (Entlastungsbetrag)";
 MORE.de.mk = "Kind {i}: Monate mit Kindergeld"; MORE.de.mkd = "12 für das ganze Jahr. Bei Geburt im Jahr ab Geburtsmonat zählen."; MORE.de.al = "Alleinerziehend (Steuerklasse II): ich lebe allein mit meinem Kind"; MORE.de.fa = "Ich erhalte den vollen Kinderfreibetrag (anderer Elternteil verstorben, zahlt keinen Unterhalt oder unbekannt)"; MORE.de.ent = "Entlastungsbetrag für Alleinerziehende";
@@ -105,7 +108,9 @@ export default function App() {
         Object.assign(i, kidInput(), { alleinerziehend: allein && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein });
         return { r: estimate(i) };
       }
-      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput() }), joint: true };
+      const P = [...F1P, LOHNERSATZ, ...F2P];
+      const cmp = vergleich({ year, a: pick("a_", P), b: pick("b_", P), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput() });
+      return { r: cmp.joint, cmp, joint: true };
     } catch (e) {
       return { err: e.message };
     }
@@ -149,7 +154,7 @@ export default function App() {
   ] : [];
   const rows = r && (married
     ? [...rowsOf("a_", r.werbungskosten[0], t.pa), ...rowsOf("b_", r.werbungskosten[1], t.pb),
-      num(v.lohnersatz) > 0 && ["Mantelbogen", "Lohnersatzleistungen (Progressionsvorbehalt)", eur(num(v.lohnersatz))],
+      (num(v.a_lohnersatz) + num(v.b_lohnersatz)) > 0 && ["Mantelbogen", "Lohnersatzleistungen (Progressionsvorbehalt)", eur(num(v.a_lohnersatz) + num(v.b_lohnersatz))],
       num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
       num(v.haushaltsnahe) > 0 && ["Mantelbogen", "Haushaltsnahe Dienstleistungen (§ 35a)", eur(num(v.haushaltsnahe))],
       num(v.handwerker) > 0 && ["Mantelbogen", "Handwerkerleistungen (§ 35a)", eur(num(v.handwerker))],
@@ -187,6 +192,7 @@ export default function App() {
       <div className="lab">{who}</div>
       <p className="sub">{t.personD}</p>
       {F1P.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1], pre))}
+      {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1], pre)}
       <div className="lab" />
       {F2P.map((f) => field(f, f[1], pre))}
     </>
@@ -262,7 +268,6 @@ export default function App() {
             <>
               <h2>{t.sh} · {year}</h2>
               <p className="sub">{t.shd}</p>
-              {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1])}
               {field(SPENDEN, SPENDEN[1])}
               {SHARED.map((f) => field(f, f[1]))}
               {kidBlock(false)}
@@ -303,6 +308,17 @@ export default function App() {
             </div>
             {r.warnings.map((w) => <div className="warn" key={w}>{w}</div>)}
           </div>
+          {out.cmp && (
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2>{t.cmpT}</h2>
+              <div className="receipt" style={{ marginTop: 10 }}>
+                <div><span>{t.cmpJ}</span><span>{eur(out.cmp.joint.erstattung, 2)}</span></div>
+                <div><span>{t.cmpS}</span><span>{eur(out.cmp.separate.erstattung, 2)}</span></div>
+              </div>
+              <p className="sub" style={{ marginTop: 12 }}><b>{out.cmp.besser === "gleich" ? t.cmpEq : (out.cmp.besser === "zusammen" ? t.cmpJbetter : t.cmpSbetter).replace("{x}", eur(Math.abs(out.cmp.vorteil), 2))}</b></p>
+              <p className="note">{t.cmpN}</p>
+            </div>
+          )}
           <div className="card">
             <h2>{t.elster}</h2>
             <p className="sub">{t.elsterD}</p>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { YEARS } from "./years.js";
-import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung } from "./engine.js";
+import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung, estimateSeparate, vergleich } from "./engine.js";
 
 let passed = 0, failed = 0;
 const check = (name, fn) => {
@@ -204,6 +204,28 @@ check("Einzelperson mit Kind: Kinderfreibetrag nur hälftig, Soli/KiSt auf ESt n
   assert.equal(k.kinder.freibetrag, 4800);
   if (!k.kinder.freibetragGuenstiger) assert.equal(k.einkommensteuer, o.einkommensteuer);
   assert.ok(k.kirchensteuer <= o.kirchensteuer);
+});
+
+check("Einzelveranlagung 2021 (Fall des Bescheids): Zusammenveranlagung ist günstiger, Summe passt", () => {
+  const a = { ...A21, lohnersatz: 13907 }, b = { ...B21, lohnersatz: 0 };
+  const r = vergleich({ year: 2021, a, b, haushaltsnahe: 845, handwerker: 355 });
+  assert.equal(r.joint.einkommensteuer, 49960);
+  assert.equal(r.separate.einkommensteuer, r.separate.a.einkommensteuer + r.separate.b.einkommensteuer);
+  assert.equal(r.besser, "zusammen");
+  assert.ok(r.vorteil > 0);
+  assert.equal(r.separate.gezahlt, r.joint.gezahlt);
+});
+check("Einzelveranlagung: gleiche Einkommen -> kaum Unterschied zur Zusammenveranlagung", () => {
+  const x = { ...A21, brutto: 50000, lohnsteuer: 8000, soli: 0, lohnersatz: 0 };
+  const r = vergleich({ year: 2025, a: x, b: { ...x } });
+  assert.ok(Math.abs(r.vorteil) < 60, String(r.vorteil));
+});
+check("§ 35a bei Einzelveranlagung: Höchstbeträge je Person halbiert", () => {
+  const x = { ...A21, brutto: 60000, lohnsteuer: 9000, soli: 0, lohnersatz: 0 };
+  const r = estimateSeparate({ year: 2025, a: x, b: { ...x }, haushaltsnahe: 40000 });
+  assert.ok(r.a.einkommensteuer > 0);
+  const ohne = estimateSeparate({ year: 2025, a: x, b: { ...x } });
+  assert.equal(ohne.einkommensteuer - r.einkommensteuer, 2 * 2000);
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

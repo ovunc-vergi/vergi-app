@@ -104,7 +104,8 @@ export function estimate(i) {
     zvE = Math.max(0, Math.floor(i.brutto - wk.angesetzt - entl - vorsorgeAnsatz - pausch - kd.betreuung));
     const ohne = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, false);
     const mit = kd.freibetrag ? steuerMitProgression(i.year, Math.max(0, zvE - kd.freibetrag), i.lohnersatz || 0, false) : ohne;
-    estOhne = ohne.steuer; estMit = mit.steuer; satzProg = mit.satz;
+    const erm = ermaessigung35a(i.haushaltsnahe || 0, i.handwerker || 0, i.capFaktor35a ?? 1);
+    estOhne = Math.max(0, ohne.steuer - Math.floor(Math.min(erm, ohne.steuer))); estMit = Math.max(0, mit.steuer - Math.floor(Math.min(erm, mit.steuer))); satzProg = mit.satz;
     const neu = cents(estMit * satz); // Kirchensteuer/Soli immer auf ESt mit Kinderfreibetrag
     if (Math.abs(neu - kist) < 0.005) { kist = neu; break; }
     kist = neu;
@@ -142,8 +143,8 @@ export function steuerMitProgression(year, zvE, lohnersatz, splitting = false) {
 }
 
 // § 35a EStG: 20 % der Aufwendungen, haushaltsnahe Dienstleistungen max. 4.000 €, Handwerker max. 1.200 €
-export function ermaessigung35a(haushaltsnah = 0, handwerker = 0) {
-  return cents(Math.min(0.2 * haushaltsnah, 4000) + Math.min(0.2 * handwerker, 1200));
+export function ermaessigung35a(haushaltsnah = 0, handwerker = 0, capFaktor = 1) {
+  return cents(Math.min(0.2 * haushaltsnah, 4000 * capFaktor) + Math.min(0.2 * handwerker, 1200 * capFaktor));
 }
 
 // Zusammenveranlagung (Splittingtarif), kinderlos. kirchensteuerSatz: 0 | 0.08 | 0.09. Gemeinsame Kinder (Günstigerprüfung Kindergeld/Kinderfreibetrag).
@@ -190,4 +191,23 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
     kinder: { ...kd, ersparnis, freibetragGuenstiger },
     einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],
   };
+}
+
+// Einzelveranlagung (§ 26a EStG): jede Person einzeln, Grundtarif. Gemeinsame Posten werden hälftig verteilt.
+export function estimateSeparate({ year, a, b, haushaltsnahe = 0, handwerker = 0, spenden = 0, kirchensteuerSatz = 0, kinder = 0, kinderMonate = 12, betreuungskosten = 0 }) {
+  const teil = (x) => ({
+    ...x, year, kirchensteuerSatz, spenden: spenden / 2, haushaltsnahe: haushaltsnahe / 2, handwerker: handwerker / 2, capFaktor35a: 0.5,
+    kinder, kinderMonate, betreuungskosten: betreuungskosten / 2, kinderFreibetragAllein: false, alleinerziehend: false,
+  });
+  const ra = estimate(teil(a)), rb = estimate(teil(b));
+  return { a: ra, b: rb, einkommensteuer: ra.einkommensteuer + rb.einkommensteuer, soli: cents(ra.soli + rb.soli), kirchensteuer: cents(ra.kirchensteuer + rb.kirchensteuer),
+    geschuldet: cents(ra.geschuldet + rb.geschuldet), gezahlt: cents(ra.gezahlt + rb.gezahlt), erstattung: cents(ra.erstattung + rb.erstattung) };
+}
+
+// Ortak vs. ayrı: positive vorteil = Zusammenveranlagung besser
+export function vergleich(input) {
+  const joint = estimateJoint({ ...input, lohnersatz: (input.a.lohnersatz || 0) + (input.b.lohnersatz || 0) });
+  const separate = estimateSeparate(input);
+  const vorteil = cents(joint.erstattung - separate.erstattung);
+  return { joint, separate, vorteil, besser: vorteil > 0 ? "zusammen" : vorteil < 0 ? "einzeln" : "gleich" };
 }
