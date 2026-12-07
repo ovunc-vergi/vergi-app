@@ -43,20 +43,37 @@ export function werbungskosten(year, i) {
   return { pendler, homeoffice, einzeln, angesetzt: Math.max(p.arbeitnehmerPauschbetrag, einzeln) };
 }
 
+
+// Selbständige Einkünfte (Anlage S / G) nach EÜR: Betriebseinnahmen - Betriebsausgaben
+// Betriebsfahrten mit eigenem Pkw 0,30 €/km; Homeoffice-Tagespauschale gemeinsam mit der Arbeitnehmer-Pauschale gedeckelt.
+export function selbstaendig(year, i) {
+  const p = params(year);
+  const einnahmen = i.einnahmen || 0, ausgaben = i.ausgaben || 0;
+  const fahrten = cents((i.betriebKm || 0) * 0.3);
+  const frei = Math.max(0, p.homeofficeMaxTage - Math.min(i.homeofficeDays || 0, p.homeofficeMaxTage));
+  const homeoffice = Math.min(i.selbstHomeofficeDays || 0, frei) * p.homeofficeProTag;
+  const gewinn = cents(einnahmen - ausgaben - fahrten - homeoffice);
+  const aktiv = einnahmen > 0 || ausgaben > 0;
+  return { einnahmen, ausgaben, fahrten, homeoffice, gewinn, aktiv, gewerbeUeberFreibetrag: !!i.gewerbe && gewinn > 24500 };
+}
+const wkAnsatz = (i, wk) => ((i.brutto || 0) > 0 ? wk.angesetzt : 0); // ohne Arbeitslohn kein Arbeitnehmer-Pauschbetrag
+
 // Vorsorgeaufwendungen aus der Lohnsteuerbescheinigung (Zeilen 22a, 23a, 24a, 24c, 25, 26, 27).
 // Rundung wie im Bescheid: eigene Beiträge aufrunden, steuerfreie AG-Anteile abrunden.
 export function vorsorge(year, i) {
   const p = params(year);
   const rvAN = Math.ceil(i.rvAN || 0);
   const rvAG = Math.floor(i.rvAG || 0);
-  const basisRV = Math.min(rvAN + rvAG, need(p, "altersvorsorgeHoechstbetrag", year));
+  const basisrente = Math.ceil(i.basisrente || 0);
+  const basisRV = Math.min(rvAN + rvAG + basisrente, need(p, "altersvorsorgeHoechstbetrag", year));
   const altersvorsorge = Math.ceil(basisRV * p.altersvorsorgeProzent - 1e-9) - rvAG; // aufrunden (Bescheid 2021/2022)
 
   const kv = Math.ceil(i.kv || 0);
   const kuerzung = Math.floor(Math.max(0, (i.kv || 0) - (i.kvAGZuschuss || 0)) * (i.krankengeldKuerzung ?? 0.04));
   const pv = Math.ceil(i.pv || 0);
   const agErstattung = Math.floor(i.kvAGZuschuss || 0) + Math.floor(i.pvAGZuschuss || 0);
-  const basisNetto = Math.max(0, kv - kuerzung + pv - agErstattung);
+  const kvEigen = Math.ceil(i.kvEigen || 0); // selbst gezahlte Basis-KV/PV (Selbständige), voll abziehbar
+  const basisNetto = Math.max(0, kv - kuerzung + pv - agErstattung) + kvEigen;
 
   const alv = Math.ceil(i.av || 0);
   const mitZuschuss = (i.kvAGZuschuss || 0) > 0 || (i.pvAGZuschuss || 0) > 0;
@@ -94,6 +111,7 @@ export function estimate(i) {
   const wk = werbungskosten(i.year, i);
   const v = vorsorge(i.year, i);
   const vorsorgeAnsatz = i.vorsorgeOverride ?? v.summe;
+  const sb = selbstaendig(i.year, i);
   const kd = kinderRechnung(i.year, { kinder: i.kinder, kinderMonate: i.kinderMonate, faktor: i.kinderFreibetragAllein ? 1 : 0.5, betreuungskosten: i.betreuungskosten });
   const entl = i.alleinerziehend ? entlastungsbetrag(i.year, kd.anzahl, Math.max(0, ...kd.monate)) : 0;
 
@@ -101,7 +119,7 @@ export function estimate(i) {
   let kist = 0, estOhne = 0, estMit = 0, zvE = 0, pausch = p.sonderausgabenPauschbetrag, satzProg = null;
   for (let n = 0; n < 25; n++) {
     pausch = Math.max(p.sonderausgabenPauschbetrag, kist + (i.spenden || 0));
-    zvE = Math.max(0, Math.floor(i.brutto - wk.angesetzt - entl - vorsorgeAnsatz - pausch - kd.betreuung));
+    zvE = Math.max(0, Math.floor((i.brutto || 0) - wkAnsatz(i, wk) + sb.gewinn - entl - vorsorgeAnsatz - pausch - kd.betreuung));
     const ohne = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, false);
     const mit = kd.freibetrag ? steuerMitProgression(i.year, Math.max(0, zvE - kd.freibetrag), i.lohnersatz || 0, false) : ohne;
     const erm = ermaessigung35a(i.haushaltsnahe || 0, i.handwerker || 0, i.capFaktor35a ?? 1);
@@ -114,14 +132,14 @@ export function estimate(i) {
   const est = freibetragGuenstiger ? estMit + Math.floor(kd.kindergeld) : estOhne;
   const soliSchuld = soli(i.year, estMit);
   const geschuldet = cents(est + soliSchuld + kist);
-  const gezahlt = cents(Math.round(i.lohnsteuer || 0) + (i.soli || 0) + (i.kirchensteuer || 0));
+  const gezahlt = cents(Math.round(i.lohnsteuer || 0) + (i.soli || 0) + (i.kirchensteuer || 0) + (i.vorauszahlungen || 0));
 
   const warnings = [];
   if (p.unverified?.includes("soliFreigrenze") && est < p.soliFreigrenze * 1.87) {
     warnings.push("Soli-Freigrenze dieses Jahres ist noch nicht verifiziert");
   }
   return {
-    werbungskosten: wk, vorsorge: v, vorsorgeAnsatz, sonderausgabenPauschale: pausch, entlastungsbetrag: entl,
+    werbungskosten: wk, wkAngesetzt: wkAnsatz(i, wk), selbst: sb, vorsorge: v, vorsorgeAnsatz, sonderausgabenPauschale: pausch, entlastungsbetrag: entl,
     zvE, einkommensteuer: est, progressionsSatz: satzProg, soli: soliSchuld, kirchensteuer: kist,
     kinder: { ...kd, ersparnis: estOhne - estMit, freibetragGuenstiger },
     geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings,
@@ -155,7 +173,8 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const wk = persons.map((x) => werbungskosten(year, x));
   const v = persons.map((x) => vorsorge(year, x));
   // Einkünfte je Person auf volle Euro abgerundet (wie im Bescheid)
-  const einkuenfte = persons.map((x, k) => Math.floor((x.brutto || 0) - wk[k].angesetzt));
+  const sbs = persons.map((x) => selbstaendig(year, x));
+  const einkuenfte = persons.map((x, k) => Math.floor((x.brutto || 0) - wkAnsatz(x, wk[k]) + sbs[k].gewinn));
   const altersvorsorge = v[0].altersvorsorge + v[1].altersvorsorge;
   const basisNetto = v[0].basisNetto + v[1].basisNetto;
   const alv = persons.reduce((sum, x) => sum + Math.ceil(x.av || 0), 0);
@@ -184,9 +203,9 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const est = freibetragGuenstiger ? estMit + Math.floor(kindergeld) : estOhne;
   const soliSchuld = soli(year, estMit, true);
   const geschuldet = cents(est + soliSchuld + kist);
-  const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0) + (x.kirchensteuer || 0), 0));
+  const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0) + (x.kirchensteuer || 0) + (x.vorauszahlungen || 0), 0));
   return {
-    werbungskosten: wk, vorsorge: { altersvorsorge, sonstige, basisNetto, summe: vorsorgeSumme }, einkuenfte,
+    werbungskosten: wk, wkAngesetzt: persons.map((x, k) => wkAnsatz(x, wk[k])), selbst: sbs, vorsorge: { altersvorsorge, sonstige, basisNetto, summe: vorsorgeSumme }, einkuenfte,
     sonderausgabenPauschale: pausch, zvE, tarifSteuer: prog.steuer, progressionsSatz: prog.satz, ermaessigung: erm,
     kinder: { ...kd, ersparnis, freibetragGuenstiger },
     einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],

@@ -8,9 +8,9 @@ const LANGS = [["tr", "Türkçe"], ["en", "English"], ["de", "Deutsch"]];
 const LOC = { tr: "tr-TR", en: "en-GB", de: "de-DE" };
 
 const T = {
-  tr: { tag: "Almanya'da vergi iadeni anla. ELSTER'e güvenle gir.", year: "Vergi yılı", scope: "Maaşlıyım ve bekârım (Steuerklasse I veya II)", warn: "Bu sürüm maaşlı, bekâr çalışanlar için hesaplar (çocuklu tek ebeveyn dahil). Diğer durumlar yakında.", go: "Başla", next: "İleri", back: "Geri", priv: "Verilerin sunucuya gönderilmez, cihazından çıkmaz.", s1: "Lohnsteuerbescheinigung", s1d: "Yıllık maaş belgendeki satırları olduğu gibi gir. Kenardaki numara belgedeki satırdır.", s2: "Giderler", s2d: "Sadece yaşadıklarını doldur, gerisi boş kalabilir.", church: "Kilise vergisi", none: "Yok", ch: "%8 Bayern ve Baden-Württemberg, %9 diğer eyaletler", refund: "Tahmini iade", due: "Tahmini ek ödeme", note: "Bu bir tahmindir, Finanzamt kararı değildir.", how: "Nasıl hesapladık", gross: "Brüt maaş", wk: "Werbungskosten (uygulanan)", vor: "Vorsorge (sigortalar)", sa: "Sonderausgaben-Pauschale", zve: "Vergilendirilecek gelir", paid: "Zaten ödenen", res: "Fark", elster: "ELSTER kopya kağıdı", elsterD: "Mein ELSTER'de şu alanlara yaz. Sigorta kalemleri çoğu zaman kendiliğinden gelir.", copy: "Kopyala", copied: "Kopyalandı ✓", again: "Baştan başla", zn: "Satır numaraları 2021, 2022 ve 2025 formlarında aynıdır. Yine de Almanca ad esastır.", disc: "Bilgilendirme amaçlıdır, vergi danışmanlığı değildir." },
-  en: { tag: "Understand your German tax refund. Enter ELSTER with confidence.", year: "Tax year", scope: "I am employed and single (Steuerklasse I or II)", warn: "This version covers employed single people (single parents included). Other cases are coming.", go: "Start", next: "Next", back: "Back", priv: "Your data is never sent to a server. It stays on your device.", s1: "Lohnsteuerbescheinigung", s1d: "Copy the lines from your annual wage statement as they are. The side number is the line on the document.", s2: "Expenses", s2d: "Fill in only what applies, leave the rest empty.", church: "Church tax", none: "None", ch: "8% Bayern and Baden-Württemberg, 9% other states", refund: "Estimated refund", due: "Estimated payment due", note: "This is an estimate, not a decision by the Finanzamt.", how: "How we calculated", gross: "Gross salary", wk: "Werbungskosten (applied)", vor: "Vorsorge (insurance)", sa: "Sonderausgaben lump sum", zve: "Taxable income", paid: "Already paid", res: "Difference", elster: "ELSTER cheat sheet", elsterD: "Enter these in Mein ELSTER. Insurance items are often pre-filled.", copy: "Copy", copied: "Copied ✓", again: "Start over", zn: "Line numbers are the same on the 2021, 2022 and 2025 forms. The German name is still what counts.", disc: "For information only, not tax advice." },
-  de: { tag: "Verstehe deine Steuererstattung. Gib sie sicher in ELSTER ein.", year: "Steuerjahr", scope: "Ich bin angestellt und ledig (Steuerklasse I oder II)", warn: "Diese Version rechnet für ledige Angestellte (auch Alleinerziehende). Weitere Fälle folgen.", go: "Los geht's", next: "Weiter", back: "Zurück", priv: "Deine Daten werden nie an einen Server gesendet. Sie bleiben auf deinem Gerät.", s1: "Lohnsteuerbescheinigung", s1d: "Übernimm die Zeilen deiner Jahresbescheinigung unverändert. Die Nummer am Rand ist die Zeile im Dokument.", s2: "Ausgaben", s2d: "Fülle nur aus, was zutrifft, der Rest bleibt leer.", church: "Kirchensteuer", none: "Keine", ch: "8 % Bayern und Baden-Württemberg, 9 % übrige Länder", refund: "Voraussichtliche Erstattung", due: "Voraussichtliche Nachzahlung", note: "Dies ist eine Schätzung, kein Bescheid des Finanzamts.", how: "So haben wir gerechnet", gross: "Bruttoarbeitslohn", wk: "Werbungskosten (angesetzt)", vor: "Vorsorgeaufwendungen", sa: "Sonderausgaben-Pauschbetrag", zve: "Zu versteuerndes Einkommen", paid: "Bereits gezahlt", res: "Differenz", elster: "ELSTER-Spickzettel", elsterD: "Trage diese Werte in Mein ELSTER ein. Versicherungsdaten sind oft vorausgefüllt.", copy: "Kopieren", copied: "Kopiert ✓", again: "Neu starten", zn: "Die Zeilennummern sind auf den Formularen 2021, 2022 und 2025 identisch. Maßgeblich bleibt die deutsche Bezeichnung.", disc: "Nur zur Information, keine Steuerberatung." },
+  tr: { tag: "Almanya'da vergi iadeni anla. ELSTER'e güvenle gir.", year: "Vergi yılı", scope: "Bekârım (Steuerklasse I veya II), maaşlı ve/veya serbest çalışıyorum", warn: "Bu sürüm bekâr kişiler için hesaplar (çocuklu tek ebeveyn dahil). Diğer durumlar yakında.", go: "Başla", next: "İleri", back: "Geri", priv: "Verilerin sunucuya gönderilmez, cihazından çıkmaz.", s1: "Lohnsteuerbescheinigung", s1d: "Yıllık maaş belgendeki satırları olduğu gibi gir. Kenardaki numara belgedeki satırdır.", s2: "Giderler", s2d: "Sadece yaşadıklarını doldur, gerisi boş kalabilir.", church: "Kilise vergisi", none: "Yok", ch: "%8 Bayern ve Baden-Württemberg, %9 diğer eyaletler", refund: "Tahmini iade", due: "Tahmini ek ödeme", note: "Bu bir tahmindir, Finanzamt kararı değildir.", how: "Nasıl hesapladık", gross: "Brüt maaş", wk: "Werbungskosten (uygulanan)", vor: "Vorsorge (sigortalar)", sa: "Sonderausgaben-Pauschale", zve: "Vergilendirilecek gelir", paid: "Zaten ödenen", res: "Fark", elster: "ELSTER kopya kağıdı", elsterD: "Mein ELSTER'de şu alanlara yaz. Sigorta kalemleri çoğu zaman kendiliğinden gelir.", copy: "Kopyala", copied: "Kopyalandı ✓", again: "Baştan başla", zn: "Satır numaraları 2021, 2022 ve 2025 formlarında aynıdır. Yine de Almanca ad esastır.", disc: "Bilgilendirme amaçlıdır, vergi danışmanlığı değildir." },
+  en: { tag: "Understand your German tax refund. Enter ELSTER with confidence.", year: "Tax year", scope: "I am single (Steuerklasse I or II), employed and/or self-employed", warn: "This version covers single people (single parents included). Other cases are coming.", go: "Start", next: "Next", back: "Back", priv: "Your data is never sent to a server. It stays on your device.", s1: "Lohnsteuerbescheinigung", s1d: "Copy the lines from your annual wage statement as they are. The side number is the line on the document.", s2: "Expenses", s2d: "Fill in only what applies, leave the rest empty.", church: "Church tax", none: "None", ch: "8% Bayern and Baden-Württemberg, 9% other states", refund: "Estimated refund", due: "Estimated payment due", note: "This is an estimate, not a decision by the Finanzamt.", how: "How we calculated", gross: "Gross salary", wk: "Werbungskosten (applied)", vor: "Vorsorge (insurance)", sa: "Sonderausgaben lump sum", zve: "Taxable income", paid: "Already paid", res: "Difference", elster: "ELSTER cheat sheet", elsterD: "Enter these in Mein ELSTER. Insurance items are often pre-filled.", copy: "Copy", copied: "Copied ✓", again: "Start over", zn: "Line numbers are the same on the 2021, 2022 and 2025 forms. The German name is still what counts.", disc: "For information only, not tax advice." },
+  de: { tag: "Verstehe deine Steuererstattung. Gib sie sicher in ELSTER ein.", year: "Steuerjahr", scope: "Ich bin ledig (Steuerklasse I oder II), angestellt und/oder selbständig", warn: "Diese Version rechnet für Ledige (auch Alleinerziehende). Weitere Fälle folgen.", go: "Los geht's", next: "Weiter", back: "Zurück", priv: "Deine Daten werden nie an einen Server gesendet. Sie bleiben auf deinem Gerät.", s1: "Lohnsteuerbescheinigung", s1d: "Übernimm die Zeilen deiner Jahresbescheinigung unverändert. Die Nummer am Rand ist die Zeile im Dokument.", s2: "Ausgaben", s2d: "Fülle nur aus, was zutrifft, der Rest bleibt leer.", church: "Kirchensteuer", none: "Keine", ch: "8 % Bayern und Baden-Württemberg, 9 % übrige Länder", refund: "Voraussichtliche Erstattung", due: "Voraussichtliche Nachzahlung", note: "Dies ist eine Schätzung, kein Bescheid des Finanzamts.", how: "So haben wir gerechnet", gross: "Bruttoarbeitslohn", wk: "Werbungskosten (angesetzt)", vor: "Vorsorgeaufwendungen", sa: "Sonderausgaben-Pauschbetrag", zve: "Zu versteuerndes Einkommen", paid: "Bereits gezahlt", res: "Differenz", elster: "ELSTER-Spickzettel", elsterD: "Trage diese Werte in Mein ELSTER ein. Versicherungsdaten sind oft vorausgefüllt.", copy: "Kopieren", copied: "Kopiert ✓", again: "Neu starten", zn: "Die Zeilennummern sind auf den Formularen 2021, 2022 und 2025 identisch. Maßgeblich bleibt die deutsche Bezeichnung.", disc: "Nur zur Information, keine Steuerberatung." },
 };
 
 const L = (tr, en) => ({ tr, en });
@@ -51,6 +51,21 @@ const KIDS = [
   ["betreuungskosten", "€", "Kinderbetreuungskosten (Rechnung, unbar bezahlt)", L("Kreş/bakım giderleri toplamı (faturalı, havale ile)", "Childcare costs total (invoiced, paid by transfer)"), false,
     { tr: "14 yaşına kadar çocuklar için kreş, anaokulu, bakıcı. Nakit olmaz.", en: "Daycare, kindergarten, childminder for children under 14. Cash is not accepted.", de: "Kita, Kindergarten, Tagesmutter für Kinder unter 14. Barzahlung zählt nicht." }],
 ];
+const SELF = [
+  ["einnahmen", "€", "Betriebseinnahmen", L("Gelir: yıl boyunca faturaladığın toplam (KDV hariç)", "Business income: total invoiced this year (without VAT)"), false,
+    { tr: "Kleinunternehmer isen faturadaki tutar. Regelbesteuerung (KDV'li) isen KDV hariç net tutar.", en: "If Kleinunternehmer: invoice total. If regular VAT: net amount without VAT.", de: "Als Kleinunternehmer: Rechnungsbetrag. Bei Regelbesteuerung: netto ohne Umsatzsteuer." }],
+  ["ausgaben", "€", "Betriebsausgaben", L("Giderler: kira, malzeme, sigorta, yazılım, amortisman vb. toplamı", "Expenses: rent, materials, insurance, software, depreciation etc. total"), false,
+    { tr: "Fahrt ve Homeoffice-Pauschale'yi aşağıda ayrı gir, buraya yazma. Netto (KDV hariç).", en: "Enter travel and home-office flat rate below separately, not here. Net of VAT.", de: "Fahrten und Homeoffice-Pauschale unten getrennt eintragen, nicht hier. Netto." }],
+  ["betriebKm", "km", "Betriebsfahrten mit eigenem Pkw", L("İş için kendi aracınla toplam km (gidiş + dönüş)", "Business km with your own car (round trip total)"), false,
+    { tr: "Her km 0,30 € olarak gider yazılır. Sadece müşteri/iş yeri gezileri, evden işe gidiş değil.", en: "Each km counts 0.30 €. Client/business trips only.", de: "Je Kilometer 0,30 €. Nur Geschäftsfahrten." }],
+  ["selbstHomeofficeDays", "Tage", "Homeoffice-Tagespauschale (selbständig)", L("Evden serbest çalışılan gün sayısı", "Home-office days for your business"), false,
+    { tr: "Yıllık sınır maaşlı kısımla birlikte geçerli: 2023 ve sonrası 210 gün.", en: "The yearly limit is shared with employee days: 210 days from 2023.", de: "Der Jahreshöchstbetrag gilt gemeinsam mit dem Arbeitnehmeranteil: ab 2023 210 Tage." }],
+  ["kvEigen", "€", "Kranken- und Pflegeversicherung (selbst gezahlt)", L("Sağlık + bakım sigortası, yıllık kendi ödediğin (Basis kısmı)", "Health + care insurance paid by you (basic part)"), false,
+    { tr: "Kasanın Beitragsbescheinigung belgesinden. Krankengeld ve ek hizmet (Wahlleistung) kısmı hariç.", en: "From your insurer's Beitragsbescheinigung. Without sick-pay and extras (Wahlleistungen).", de: "Aus der Beitragsbescheinigung der Kasse. Ohne Krankengeld und Wahlleistungen." }],
+  ["basisrente", "€", "Basisrente (Rürup) Beiträge", L("Basisrente (Rürup) sözleşmesine ödediklerin", "Basisrente (Rürup) contributions you paid"), false],
+  ["vorauszahlungen", "€", "Einkommensteuer-Vorauszahlungen", L("Yıl içinde Finanzamt'a ödediğin ön ödemeler (ESt + Soli)", "Advance payments you made to the Finanzamt (income tax + Soli)"), false],
+];
+const SELFKEYS = SELF.map((f) => f[0]);
 const F1P = F1.filter((f) => f[0] !== "lohnersatz");
 const F2P = F2.filter((f) => f[0] !== "spenden");
 const LOHNERSATZ = F1.find((f) => f[0] === "lohnersatz");
@@ -63,6 +78,9 @@ const MORE = {
 MORE.tr.cmpT = "Ortak mı, ayrı mı beyan?"; MORE.tr.cmpJ = "Ortak beyan (Zusammenveranlagung)"; MORE.tr.cmpS = "Ayrı beyan (Einzelveranlagung)"; MORE.tr.cmpJbetter = "Ortak beyan {x} daha avantajlı."; MORE.tr.cmpSbetter = "Ayrı beyan {x} daha avantajlı. Finanzamt'a ayrı beyan istediğini Mantelbogen'de belirtmen gerekir."; MORE.tr.cmpEq = "İki yol da aynı sonucu veriyor."; MORE.tr.cmpN = "Ayrı beyan tahmini: ortak giderler (bağış, § 35a, bakım gideri) yarı yarıya bölündü. Gerçekte gideri kim ödediyse ona yazılabilir, sonuç biraz değişebilir.";
 MORE.en.cmpT = "Joint or separate filing?"; MORE.en.cmpJ = "Joint filing (Zusammenveranlagung)"; MORE.en.cmpS = "Separate filing (Einzelveranlagung)"; MORE.en.cmpJbetter = "Joint filing is better by {x}."; MORE.en.cmpSbetter = "Separate filing is better by {x}. You must request it in the Mantelbogen."; MORE.en.cmpEq = "Both options give the same result."; MORE.en.cmpN = "Separate filing is an estimate: shared costs (donations, § 35a, childcare) were split 50/50. In reality they can be assigned to who paid, which may change the result slightly.";
 MORE.de.cmpT = "Zusammen oder getrennt veranlagen?"; MORE.de.cmpJ = "Zusammenveranlagung"; MORE.de.cmpS = "Einzelveranlagung"; MORE.de.cmpJbetter = "Die Zusammenveranlagung ist um {x} besser."; MORE.de.cmpSbetter = "Die Einzelveranlagung ist um {x} besser. Sie muss im Mantelbogen beantragt werden."; MORE.de.cmpEq = "Beide Varianten ergeben dasselbe Ergebnis."; MORE.de.cmpN = "Einzelveranlagung ist eine Schätzung: gemeinsame Kosten (Spenden, § 35a, Kinderbetreuung) wurden hälftig verteilt. Real können sie dem Zahler zugeordnet werden, das ändert das Ergebnis leicht.";
+MORE.tr.work = "Çalışma türü"; MORE.tr.wEmp = "Maaşlı"; MORE.tr.wSelf = "Serbest"; MORE.tr.wBoth = "İkisi birden"; MORE.tr.art = "Serbest çalışma türü"; MORE.tr.artS = "Freiberufler (Anlage S)"; MORE.tr.artG = "Gewerbe (Anlage G)"; MORE.tr.selfT = "Serbest gelir"; MORE.tr.selfD = "Gelir-gider tablosu (EÜR) yöntemi: gelir eksi gider = kâr.";MORE.tr.selfFlag = "Bu kişinin serbest geliri de var"; MORE.tr.cm = "Ortak ve çocuk bilgileri"; MORE.tr.gwn = "Serbest kâr (EÜR)"; MORE.tr.gwWarn = "Gewerbe kârın 24.500 €'yu aşıyor: Gewerbesteuer ve ESt'ye mahsup (§ 35) bu sürümde yok, gerçek vergin daha düşük olabilir."; MORE.tr.selfN = "Gewerbesteuer Messbetrag mahsubu (§ 35), Investitionsabzugsbetrag ve Verlustvortrag henüz dahil değil.";
+MORE.en.work = "Type of work"; MORE.en.wEmp = "Employed"; MORE.en.wSelf = "Self-employed"; MORE.en.wBoth = "Both"; MORE.en.art = "Type of self-employment"; MORE.en.artS = "Freelancer (Anlage S)"; MORE.en.artG = "Trade business (Anlage G)"; MORE.en.selfT = "Self-employed income"; MORE.en.selfD = "Cash-basis profit (EÜR): income minus expenses = profit."; MORE.en.selfFlag = "This person also has self-employed income"; MORE.en.cm = "Shared items and children"; MORE.en.gwn = "Self-employed profit (EÜR)"; MORE.en.gwWarn = "Your trade profit exceeds 24,500 €: the trade-tax credit against income tax (§ 35) is not in this version, your real tax may be lower."; MORE.en.selfN = "Trade-tax credit (§ 35), Investitionsabzugsbetrag and loss carry-forward are not included yet.";
+MORE.de.work = "Art der Tätigkeit"; MORE.de.wEmp = "Angestellt"; MORE.de.wSelf = "Selbständig"; MORE.de.wBoth = "Beides"; MORE.de.art = "Art der Selbständigkeit"; MORE.de.artS = "Freiberufler (Anlage S)"; MORE.de.artG = "Gewerbe (Anlage G)"; MORE.de.selfT = "Selbständige Einkünfte"; MORE.de.selfD = "Einnahmenüberschussrechnung (EÜR): Einnahmen minus Ausgaben = Gewinn."; MORE.de.selfFlag = "Diese Person hat auch selbständige Einkünfte"; MORE.de.cm = "Gemeinsame Angaben und Kinder"; MORE.de.gwn = "Gewinn Selbständigkeit (EÜR)"; MORE.de.gwWarn = "Ihr Gewerbegewinn liegt über 24.500 €: die Gewerbesteuer-Anrechnung (§ 35) fehlt in dieser Version, die tatsächliche Steuer kann niedriger sein."; MORE.de.selfN = "Gewerbesteuer-Anrechnung (§ 35), Investitionsabzugsbetrag und Verlustvortrag sind noch nicht enthalten.";
 MORE.tr.mk = "Çocuk {i}: Kindergeld alınan ay sayısı"; MORE.tr.mkd = "Tüm yıl için 12. Yıl içinde doğduysa doğum ayından itibaren say."; MORE.tr.al = "Alleinerziehende (Steuerklasse II): çocuğumla tek başıma yaşıyorum"; MORE.tr.fa = "Kinderfreibetrag'ın tamamı bende (diğer ebeveyn vefat etti, nafaka ödemiyor veya bilinmiyor)"; MORE.tr.ent = "Entlastungsbetrag (tek ebeveyn indirimi)";
 MORE.en.mk = "Child {i}: months of Kindergeld"; MORE.en.mkd = "12 for the full year. If born during the year, count from the birth month."; MORE.en.al = "Single parent (Steuerklasse II): I live alone with my child"; MORE.en.fa = "I get the full child allowance (other parent deceased, not paying maintenance or unknown)"; MORE.en.ent = "Single-parent relief (Entlastungsbetrag)";
 MORE.de.mk = "Kind {i}: Monate mit Kindergeld"; MORE.de.mkd = "12 für das ganze Jahr. Bei Geburt im Jahr ab Geburtsmonat zählen."; MORE.de.al = "Alleinerziehend (Steuerklasse II): ich lebe allein mit meinem Kind"; MORE.de.fa = "Ich erhalte den vollen Kinderfreibetrag (anderer Elternteil verstorben, zahlt keinen Unterhalt oder unbekannt)"; MORE.de.ent = "Entlastungsbetrag für Alleinerziehende";
@@ -83,6 +101,8 @@ export default function App() {
   const [lang, setLang] = useState("tr");
   const [year, setYear] = useState(2025);
   const [status, setStatus] = useState("single");
+  const [work, setWork] = useState("emp");
+  const [art, setArt] = useState("freiberuf");
   const [ok, setOk] = useState(false);
   const [stage, setStage] = useState(0);
   const [church, setChurch] = useState(0);
@@ -90,31 +110,38 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [allein, setAllein] = useState(false);
   const [fbAllein, setFbAllein] = useState(false);
+  const [selfA, setSelfA] = useState(false);
+  const [selfB, setSelfB] = useState(false);
   const t = T[lang];
   const married = status === "married";
-  const last = married ? 4 : 3;
+  const emp = work !== "self";
+  const sel = work !== "emp";
+  const steps = married ? ["a", "b", "shared"] : [...(emp ? ["lst", "exp"] : []), ...(sel ? ["self"] : []), ...(emp ? [] : ["common"])];
+  const last = steps.length + 1;
+  const cur = stage >= 1 && stage < last ? steps[stage - 1] : null;
   const eur = (x, d = 0) => new Intl.NumberFormat(LOC[lang], { style: "currency", currency: "EUR", minimumFractionDigits: d, maximumFractionDigits: d }).format(x);
   const lab = (f) => (lang === "de" ? f[2] : f[3][lang]);
   const kidMonths = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => { const m = num(v["km_" + k]); return v["km_" + k] === undefined || v["km_" + k] === "" ? 12 : Math.min(12, m); });
   const kidInput = () => ({ kinder: num(v.kinder), kinderMonate: kidMonths(), betreuungskosten: num(v.betreuungskosten) });
-  const pick = (pre, list) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); return o; };
+  const pick = (pre, list, withSelf) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); SELFKEYS.forEach((k) => (o[k] = withSelf ? num(v[pre + k]) : 0)); o.gewerbe = art === "gewerbe"; return o; };
 
   const out = useMemo(() => {
     if (stage < last) return null;
     try {
       if (!married) {
-        const i = { year, kirchensteuerSatz: church };
-        [...F1, ...F2].forEach((f) => (i[f[0]] = num(v[f[0]])));
-        Object.assign(i, kidInput(), { alleinerziehend: allein && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein });
+        const i = { year, kirchensteuerSatz: church, gewerbe: art === "gewerbe" };
+        [...F1, ...F2].forEach((f) => (i[f[0]] = emp || f[0] === "spenden" ? num(v[f[0]]) : 0));
+        SELFKEYS.forEach((k) => (i[k] = sel ? num(v[k]) : 0));
+        Object.assign(i, kidInput(), { haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), alleinerziehend: allein && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein });
         return { r: estimate(i) };
       }
       const P = [...F1P, LOHNERSATZ, ...F2P];
-      const cmp = vergleich({ year, a: pick("a_", P), b: pick("b_", P), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput() });
+      const cmp = vergleich({ year, a: pick("a_", P, selfA), b: pick("b_", P, selfB), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput() });
       return { r: cmp.joint, cmp, joint: true };
     } catch (e) {
       return { err: e.message };
     }
-  }, [stage, year, church, v, status, allein, fbAllein]);
+  }, [stage, year, church, v, status, work, art, allein, fbAllein, selfA, selfB]);
 
   const field = (f, z, pre = "") => (
     <label className="field" key={pre + f[0]}>
@@ -133,11 +160,13 @@ export default function App() {
       <button className="btn" disabled={disabled} onClick={next}>{nextLabel || t.next}</button>
     </div>
   );
+  const pills = (list, val, set) => <div className="pills">{list.map(([k, n]) => <button key={k} className={"pill" + (val === k ? " on" : "")} onClick={() => set(k)}>{n}</button>)}</div>;
 
   const r = out?.r;
   const rowsOf = (pre, w, who) => {
     const n = (k) => num(v[pre + k]);
     const A = "Anlage N" + (who ? " · " + who : "");
+    if (!(n("brutto") > 0)) return [];
     return [
       [A, "Bruttoarbeitslohn", eur(n("brutto"))],
       [A, "Einbehaltene Lohnsteuer", eur(n("lohnsteuer"), 2)],
@@ -147,25 +176,52 @@ export default function App() {
       n("sonstigeWerbungskosten") > 0 && [A, "Übrige Werbungskosten", eur(n("sonstigeWerbungskosten"))],
     ];
   };
+  const selfRows = (pre, sb, who) => {
+    if (!sb?.aktiv) return [];
+    const n = (k) => num(v[pre + k]);
+    const S = (art === "gewerbe" ? "Anlage G" : "Anlage S") + (who ? " · " + who : "");
+    const E = "Anlage EÜR" + (who ? " · " + who : "");
+    const V = "Anlage Vorsorgeaufwand" + (who ? " · " + who : "");
+    return [
+      [E, "Betriebseinnahmen", eur(sb.einnahmen)],
+      [E, "Betriebsausgaben (inkl. Fahrten und Homeoffice-Pauschale)", eur(sb.ausgaben + sb.fahrten + sb.homeoffice)],
+      [E, "Gewinn", eur(sb.gewinn, 2)],
+      [S, art === "gewerbe" ? "Gewinn aus Gewerbebetrieb (aus der EÜR übernommen)" : "Gewinn aus selbständiger Arbeit (aus der EÜR übernommen)", eur(sb.gewinn, 2)],
+      n("kvEigen") > 0 && [V, "Basiskranken- und Pflegeversicherung (selbst gezahlt)", eur(n("kvEigen"))],
+      n("basisrente") > 0 && [V, "Basisrente (Rürup)", eur(n("basisrente"))],
+      n("vorauszahlungen") > 0 && ["Bescheid / Mantelbogen", "Geleistete Vorauszahlungen (zur Kontrolle)", eur(n("vorauszahlungen"), 2)],
+    ];
+  };
   const kindRows = (res) => res.kinder?.anzahl > 0 ? [
     ["Anlage Kind", `Kinder: ${res.kinder.anzahl} (Monate: ${res.kinder.monate.join(" / ")})`, eur(res.kinder.kindergeldGesamt)],
     num(v.betreuungskosten) > 0 && ["Anlage Kind", "Kinderbetreuungskosten (Rechnung, unbar)", eur(num(v.betreuungskosten))],
     res.entlastungsbetrag > 0 && ["Anlage Kind / Mantelbogen", "Entlastungsbetrag für Alleinerziehende (Steuerklasse II)", eur(res.entlastungsbetrag)],
   ] : [];
+  const shared = () => [
+    num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
+    num(v.haushaltsnahe) > 0 && ["Mantelbogen", "Haushaltsnahe Dienstleistungen (§ 35a)", eur(num(v.haushaltsnahe))],
+    num(v.handwerker) > 0 && ["Mantelbogen", "Handwerkerleistungen (§ 35a)", eur(num(v.handwerker))],
+  ];
   const rows = r && (married
-    ? [...rowsOf("a_", r.werbungskosten[0], t.pa), ...rowsOf("b_", r.werbungskosten[1], t.pb),
+    ? [...rowsOf("a_", r.werbungskosten[0], t.pa), ...selfRows("a_", selfA ? r.selbst[0] : null, t.pa), ...rowsOf("b_", r.werbungskosten[1], t.pb), ...selfRows("b_", selfB ? r.selbst[1] : null, t.pb),
       (num(v.a_lohnersatz) + num(v.b_lohnersatz)) > 0 && ["Mantelbogen", "Lohnersatzleistungen (Progressionsvorbehalt)", eur(num(v.a_lohnersatz) + num(v.b_lohnersatz))],
-      num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
-      num(v.haushaltsnahe) > 0 && ["Mantelbogen", "Haushaltsnahe Dienstleistungen (§ 35a)", eur(num(v.haushaltsnahe))],
-      num(v.handwerker) > 0 && ["Mantelbogen", "Handwerkerleistungen (§ 35a)", eur(num(v.handwerker))],
-      ...kindRows(r),
-    ].filter(Boolean)
-    : [...rowsOf("", r.werbungskosten, ""), num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))], ...kindRows(r)].filter(Boolean));
+      ...shared(), ...kindRows(r)].filter(Boolean)
+    : [...(emp ? rowsOf("", r.werbungskosten, "") : []), ...(sel ? selfRows("", r.selbst, "") : []), ...shared(), ...kindRows(r)].filter(Boolean));
   const copy = async () => {
     try { await navigator.clipboard.writeText(rows.map((x) => `${x[0]} | ${x[1]}: ${x[2]}`).join("\n")); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
   };
-  const grossSum = married ? num(v.a_brutto) + num(v.b_brutto) : num(v.brutto);
-  const wkSum = married ? r?.werbungskosten[0].angesetzt + r?.werbungskosten[1].angesetzt : r?.werbungskosten.angesetzt;
+  const gross = married ? num(v.a_brutto) + num(v.b_brutto) : emp ? num(v.brutto) : 0;
+  const wkSum = r ? (married ? r.wkAngesetzt[0] + r.wkAngesetzt[1] : r.wkAngesetzt) : 0;
+  const gewinn = r ? (married ? r.selbst.reduce((x, y, k) => x + ((k === 0 ? selfA : selfB) ? y.gewinn : 0), 0) : r.selbst.gewinn) : 0;
+  const gwWarn = r && (married ? r.selbst.some((x, k) => (k === 0 ? selfA : selfB) && x.gewerbeUeberFreibetrag) : r.selbst.gewerbeUeberFreibetrag);
+
+  const churchBlock = () => (
+    <>
+      <div className="lab">{t.church}</div>
+      {pills([[0, t.none], [0.08, "8 %"], [0.09, "9 %"]], church, setChurch)}
+      <p className="note">{t.ch}</p>
+    </>
+  );
   const kidBlock = (showSingle) => (
     <>
       <div className="lab">Anlage Kind</div>
@@ -187,7 +243,16 @@ export default function App() {
       )}
     </>
   );
-  const personStage = (pre, who) => (
+  const selfBlock = (pre) => (
+    <>
+      <div className="lab">{t.art}</div>
+      {pills([["freiberuf", t.artS], ["gewerbe", t.artG]], art, setArt)}
+      <p className="note">{t.selfD}</p>
+      {SELF.map((f) => field(f, f[1], pre))}
+      <p className="note">{t.selfN}</p>
+    </>
+  );
+  const personStage = (pre, who, flag, setFlag) => (
     <>
       <div className="lab">{who}</div>
       <p className="sub">{t.personD}</p>
@@ -195,8 +260,12 @@ export default function App() {
       {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1], pre)}
       <div className="lab" />
       {F2P.map((f) => field(f, f[1], pre))}
+      <label className="chk"><input type="checkbox" checked={flag} onChange={(e) => setFlag(e.target.checked)} /><span>{t.selfFlag}</span></label>
+      {flag && selfBlock(pre)}
     </>
   );
+  const personOk = (pre, flag) => (num(v[pre + "brutto"]) > 0 && num(v[pre + "lohnsteuer"]) > 0) || (flag && num(v[pre + "einnahmen"]) > 0);
+  const title = { lst: t.s1, exp: t.s2, self: t.selfT, common: t.cm, a: t.s1, b: t.s1, shared: t.sh }[cur];
 
   return (
     <div className="wrap">
@@ -210,63 +279,75 @@ export default function App() {
           <h1>{t.tag}</h1>
           <p className="sub">{t.priv}</p>
           <div className="lab">{t.year}</div>
-          <div className="pills">{YEARS.map((y) => <button key={y} className={"pill" + (year === y ? " on" : "")} onClick={() => setYear(y)}>{y}</button>)}</div>
+          {pills(YEARS.map((y) => [y, y]), year, setYear)}
           <div className="lab">{t.status}</div>
-          <div className="pills">{[["single", t.single], ["married", t.married]].map(([k, n]) => <button key={k} className={"pill" + (status === k ? " on" : "")} onClick={() => { setStatus(k); setOk(false); }}>{n}</button>)}</div>
+          {pills([["single", t.single], ["married", t.married]], status, (k) => { setStatus(k); setOk(false); })}
+          {!married && (
+            <>
+              <div className="lab">{t.work}</div>
+              {pills([["emp", t.wEmp], ["self", t.wSelf], ["both", t.wBoth]], work, setWork)}
+            </>
+          )}
           <label className="chk"><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /><span>{married ? t.scopeM : t.scope}</span></label>
           {!ok && <div className="warn">{married ? t.warnM : t.warn}</div>}
           <div className="row"><span /><button className="btn" disabled={!ok} onClick={() => setStage(1)}>{t.go}</button></div>
         </div>
       )}
 
-      {stage >= 1 && stage < last && (
+      {cur && (
         <div className="card">
           <div className="dots">{Array.from({ length: last }, (_, n) => <span key={n} className={n < stage ? "on" : ""} />)}</div>
-          {!married && (
+          <h2>{title} · {year}</h2>
+          {cur === "lst" && (
             <>
-              <h2>{stage === 1 ? t.s1 : t.s2} · {year}</h2>
-              <p className="sub">{stage === 1 ? t.s1d : t.s2d}</p>
-              {stage === 1 && (
-                <>
-                  <div className="lab">{t.church}</div>
-                  <div className="pills">{[[0, t.none], [0.08, "8 %"], [0.09, "9 %"]].map(([s, n]) => <button key={s} className={"pill" + (church === s ? " on" : "")} onClick={() => setChurch(s)}>{n}</button>)}</div>
-                  <p className="note">{t.ch}</p>
-                  <div className="lab" />
-                  {F1.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1]))}
-                  <p className="note">{t.zn}</p>
-                  <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.brutto) || !num(v.lohnsteuer)} />
-                </>
-              )}
-              {stage === 2 && (
-                <>
-                  {F2.map((f) => field(f, f[1]))}
-                  {kidBlock(true)}
-                  <Nav back={() => setStage(1)} next={() => setStage(3)} nextLabel={t.refund + " →"} />
-                </>
-              )}
-            </>
-          )}
-          {married && stage === 1 && (
-            <>
-              <h2>{t.s1} · {year}</h2>
-              <div className="lab">{t.church}</div>
-              <div className="pills">{[[0, t.none], [0.08, "8 %"], [0.09, "9 %"]].map(([s, n]) => <button key={s} className={"pill" + (church === s ? " on" : "")} onClick={() => setChurch(s)}>{n}</button>)}</div>
-              <p className="note">{t.ch}</p>
-              {personStage("a_", t.pa)}
+              <p className="sub">{t.s1d}</p>
+              {churchBlock()}
+              <div className="lab" />
+              {F1.filter((f) => !f[4] || church > 0).map((f) => field(f, "Z. " + f[1]))}
               <p className="note">{t.zn}</p>
-              <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!num(v.a_brutto) || !num(v.a_lohnsteuer)} />
+              <Nav back={() => setStage(0)} next={() => setStage(stage + 1)} disabled={!num(v.brutto) || !num(v.lohnsteuer)} />
             </>
           )}
-          {married && stage === 2 && (
+          {cur === "exp" && (
             <>
-              <h2>{t.s1} · {year}</h2>
-              {personStage("b_", t.pb)}
-              <Nav back={() => setStage(1)} next={() => setStage(3)} disabled={!num(v.b_brutto) || !num(v.b_lohnsteuer)} />
+              <p className="sub">{t.s2d}</p>
+              {F2.map((f) => field(f, f[1]))}
+              {SHARED.map((f) => field(f, f[1]))}
+              {kidBlock(true)}
+              <Nav back={() => setStage(stage - 1)} next={() => setStage(stage + 1)} nextLabel={stage + 1 === last ? t.refund + " →" : undefined} />
             </>
           )}
-          {married && stage === 3 && (
+          {cur === "self" && (
             <>
-              <h2>{t.sh} · {year}</h2>
+              {!emp && churchBlock()}
+              {selfBlock("")}
+              <Nav back={() => setStage(stage - 1)} next={() => setStage(stage + 1)} nextLabel={stage + 1 === last ? t.refund + " →" : undefined} disabled={!num(v.einnahmen)} />
+            </>
+          )}
+          {cur === "common" && (
+            <>
+              {field(SPENDEN, SPENDEN[1])}
+              {SHARED.map((f) => field(f, f[1]))}
+              {kidBlock(true)}
+              <Nav back={() => setStage(stage - 1)} next={() => setStage(stage + 1)} nextLabel={t.refund + " →"} />
+            </>
+          )}
+          {cur === "a" && (
+            <>
+              {churchBlock()}
+              {personStage("a_", t.pa, selfA, setSelfA)}
+              <p className="note">{t.zn}</p>
+              <Nav back={() => setStage(0)} next={() => setStage(2)} disabled={!personOk("a_", selfA)} />
+            </>
+          )}
+          {cur === "b" && (
+            <>
+              {personStage("b_", t.pb, selfB, setSelfB)}
+              <Nav back={() => setStage(1)} next={() => setStage(3)} disabled={!personOk("b_", selfB)} />
+            </>
+          )}
+          {cur === "shared" && (
+            <>
               <p className="sub">{t.shd}</p>
               {field(SPENDEN, SPENDEN[1])}
               {SHARED.map((f) => field(f, f[1]))}
@@ -289,16 +370,17 @@ export default function App() {
           <div className="card" style={{ marginBottom: 16 }}>
             <h2>{t.how}</h2>
             <div className="receipt" style={{ marginTop: 10 }}>
-              <div><span>{t.gross}</span><span>{eur(grossSum, 2)}</span></div>
-              <div><span>− {t.wk}</span><span>{eur(wkSum)}</span></div>
+              {gross > 0 && <div><span>{t.gross}</span><span>{eur(gross, 2)}</span></div>}
+              {gewinn !== 0 && <div><span>+ {t.gwn}</span><span>{eur(gewinn, 2)}</span></div>}
+              {wkSum > 0 && <div><span>− {t.wk}</span><span>{eur(wkSum)}</span></div>}
               <div><span>− {t.vor}</span><span>{eur(r.vorsorgeAnsatz ?? r.vorsorge.summe)}</span></div>
               <div><span>− {t.sa}</span><span>{eur(r.sonderausgabenPauschale)}</span></div>
               {r.entlastungsbetrag > 0 && <div><span>− {t.ent}</span><span>{eur(r.entlastungsbetrag)}</span></div>}
               {r.kinder?.betreuung > 0 && <div><span>− {t.betr}</span><span>{eur(r.kinder.betreuung)}</span></div>}
               <div className="t"><span>= {t.zve}</span><span>{eur(r.zvE)}</span></div>
               {married && <div><span>{t.split}</span><span>×2</span></div>}
-              {r.progressionsSatz && <div><span>Progressionsvorbehalt</span><span>{(r.progressionsSatz * 100).toFixed(2)} %</span></div>}
               {r.kinder?.anzahl > 0 && <div><span>{r.kinder.freibetragGuenstiger ? t.kfb : t.kgl}</span><span>{eur(r.kinder.freibetragGuenstiger ? r.kinder.freibetrag : Math.floor(r.kinder.kindergeld))}</span></div>}
+              {r.progressionsSatz && <div><span>Progressionsvorbehalt</span><span>{(r.progressionsSatz * 100).toFixed(2)} %</span></div>}
               {r.ermaessigung > 0 && <div><span>− {t.gain}</span><span>{eur(r.ermaessigung)}</span></div>}
               <div><span>Einkommensteuer</span><span>{eur(r.einkommensteuer)}</span></div>
               <div><span>Solidaritätszuschlag</span><span>{eur(r.soli, 2)}</span></div>
@@ -307,6 +389,7 @@ export default function App() {
               <div className="t"><span>{t.res}</span><span>{eur(r.erstattung, 2)}</span></div>
             </div>
             {r.warnings.map((w) => <div className="warn" key={w}>{w}</div>)}
+            {gwWarn && <div className="warn">{t.gwWarn}</div>}
           </div>
           {out.cmp && (
             <div className="card" style={{ marginBottom: 16 }}>

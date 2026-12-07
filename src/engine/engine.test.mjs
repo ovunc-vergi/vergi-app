@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { YEARS } from "./years.js";
-import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung, estimateSeparate, vergleich } from "./engine.js";
+import { einkommensteuer, soli, estimate, werbungskosten, vorsorge, einkommensteuerSplitting, steuerMitProgression, estimateJoint, ermaessigung35a, entlastungsbetrag, kinderRechnung, estimateSeparate, vergleich, selbstaendig } from "./engine.js";
 
 let passed = 0, failed = 0;
 const check = (name, fn) => {
@@ -226,6 +226,46 @@ check("§ 35a bei Einzelveranlagung: Höchstbeträge je Person halbiert", () => 
   assert.ok(r.a.einkommensteuer > 0);
   const ohne = estimateSeparate({ year: 2025, a: x, b: { ...x } });
   assert.equal(ohne.einkommensteuer - r.einkommensteuer, 2 * 2000);
+});
+
+check("Selbständig: Gewinn = Einnahmen - Ausgaben - 0,30 €/km - Homeoffice-Pauschale", () => {
+  const g = selbstaendig(2025, { einnahmen: 40000, ausgaben: 10000, betriebKm: 1000, selbstHomeofficeDays: 100 });
+  assert.equal(g.fahrten, 300);
+  assert.equal(g.homeoffice, 600);
+  assert.equal(g.gewinn, 29100);
+});
+check("Selbständig: Homeoffice-Pauschale wird mit Arbeitnehmer-Homeoffice gemeinsam bei 210 Tagen gedeckelt", () => {
+  const g = selbstaendig(2025, { einnahmen: 1000, selbstHomeofficeDays: 200, homeofficeDays: 150 });
+  assert.equal(g.homeoffice, 60 * 6);
+});
+check("Nur selbständig: kein Arbeitnehmer-Pauschbetrag, zvE = Gewinn - KV - 36", () => {
+  const r = estimate({ year: 2025, brutto: 0, lohnsteuer: 0, einnahmen: 40000, ausgaben: 10000, kvEigen: 3000 });
+  assert.equal(r.zvE, 26964);
+  assert.equal(r.einkommensteuer, einkommensteuer(2025, 26964));
+  assert.equal(r.vorsorgeAnsatz, 3000);
+});
+check("Selbständig: Vorauszahlungen werden angerechnet", () => {
+  const a = estimate({ year: 2025, brutto: 0, einnahmen: 40000, ausgaben: 10000, kvEigen: 3000 });
+  const b = estimate({ year: 2025, brutto: 0, einnahmen: 40000, ausgaben: 10000, kvEigen: 3000, vorauszahlungen: 4000 });
+  assert.equal(b.erstattung - a.erstattung, 4000);
+});
+check("Basisrente erhöht Altersvorsorge (2025: 100 %, Höchstbetrag 29.344)", () => {
+  assert.equal(vorsorge(2025, { basisrente: 5000 }).altersvorsorge, 5000);
+  assert.equal(vorsorge(2025, { basisrente: 40000 }).altersvorsorge, 29344);
+});
+check("Nebenberuflich: Lohn + Gewinn addieren sich, Pauschbetrag bleibt", () => {
+  const nur = estimate({ ...fall2022, year: 2025, vorsorgeOverride: 8000 });
+  const mit = estimate({ ...fall2022, year: 2025, vorsorgeOverride: 8000, einnahmen: 5000, ausgaben: 1000 });
+  assert.equal(mit.zvE - nur.zvE, 4000);
+});
+check("Gewerbe über 24.500 € Gewinn: Warnflag (Gewerbesteuer-Anrechnung fehlt)", () => {
+  assert.equal(selbstaendig(2025, { einnahmen: 30000, gewerbe: true }).gewerbeUeberFreibetrag, true);
+  assert.equal(selbstaendig(2025, { einnahmen: 30000, gewerbe: false }).gewerbeUeberFreibetrag, false);
+});
+check("Zusammenveranlagung: eine Person selbständig ohne Lohn", () => {
+  const r = estimateJoint({ year: 2025, a: { ...A21, brutto: 60000, lohnsteuer: 9000, soli: 0 }, b: { brutto: 0, einnahmen: 30000, ausgaben: 5000, kvEigen: 3600 } });
+  assert.equal(r.werbungskosten[1].angesetzt, 1230);
+  assert.equal(r.einkuenfte[1], 25000);
 });
 
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);
