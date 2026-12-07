@@ -430,7 +430,7 @@ export default function App() {
   return (
     <div className={"wrap" + (RTL.includes(lang) ? " rtl" : "")} dir={RTL.includes(lang) ? "rtl" : "ltr"}>
       <header>
-        <div className="brand"><i />{BRAND}</div>
+        <div className="brand"><img src="/favicon.svg" alt="" width="30" height="30" />{BRAND}</div>
         <div className="pills">{LANGS.map(([c, n]) => <button key={c} className={"pill" + (lang === c ? " on" : "")} onClick={() => setLang(c)}>{n}</button>)}</div>
       </header>
 
