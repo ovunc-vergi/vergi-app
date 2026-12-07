@@ -119,9 +119,9 @@ export function ermaessigung35a(haushaltsnah = 0, handwerker = 0) {
   return cents(Math.min(0.2 * haushaltsnah, 4000) + Math.min(0.2 * handwerker, 1200));
 }
 
-// Zusammenveranlagung (Splittingtarif), kinderlos. kirchensteuerSatz: 0 | 0.08 | 0.09.
+// Zusammenveranlagung (Splittingtarif), kinderlos. kirchensteuerSatz: 0 | 0.08 | 0.09. Gemeinsame Kinder (Günstigerprüfung Kindergeld/Kinderfreibetrag).
 // a / b: je Person Lohnsteuerbescheinigung-Felder + Werbungskosten-Felder (siehe estimate).
-export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0, kirchensteuerSatz = 0 }) {
+export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0, kirchensteuerSatz = 0, kinder = 0, kinderMonate = 12, betreuungskosten = 0 }) {
   const p = params(year);
   const persons = [a, b];
   const wk = persons.map((x) => werbungskosten(year, x));
@@ -135,23 +135,35 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
   const vorsorgeSumme = altersvorsorge + sonstige;
   const einkSumme = einkuenfte[0] + einkuenfte[1];
-  let kist = 0, pausch = 0, zvE = 0, prog, erm, est;
-  for (let n = 0; n < 25; n++) {
+  const monate = Math.min(12, Math.max(0, Math.floor(kinderMonate)));
+  const n = Math.max(0, Math.floor(kinder));
+  const freibetrag = Math.floor((n * monate * need(p, "kinderfreibetrag", year)) / 12);
+  const kindergeld = Array.from({ length: n }, (_, k) => p.kindergeld[Math.min(k, 3)] * monate).reduce((x, y) => x + y, 0);
+  const betreuung = n ? Math.floor(Math.min(betreuungskosten * p.betreuungSatz, p.betreuungMax * n)) : 0;
+  let kist = 0, pausch = 0, zvE = 0, estOhne = 0, estMit = 0, progMit, erm;
+  for (let it = 0; it < 25; it++) {
     pausch = Math.max(2 * p.sonderausgabenPauschbetrag, kist + spenden);
-    zvE = Math.max(0, einkSumme - vorsorgeSumme - pausch);
-    prog = steuerMitProgression(year, zvE, lohnersatz, true);
-    erm = Math.min(ermaessigung35a(haushaltsnahe, handwerker), prog.steuer);
-    est = Math.max(0, prog.steuer - Math.floor(erm));
-    const neu = cents(est * kirchensteuerSatz);
+    zvE = Math.max(0, einkSumme - vorsorgeSumme - pausch - betreuung);
+    const progOhne = steuerMitProgression(year, zvE, lohnersatz, true);
+    progMit = freibetrag ? steuerMitProgression(year, Math.max(0, zvE - freibetrag), lohnersatz, true) : progOhne;
+    erm = Math.min(ermaessigung35a(haushaltsnahe, handwerker), progMit.steuer);
+    estOhne = Math.max(0, progOhne.steuer - Math.floor(Math.min(erm, progOhne.steuer)));
+    estMit = Math.max(0, progMit.steuer - Math.floor(erm));
+    const neu = cents(estMit * kirchensteuerSatz); // Soli/KiSt immer auf ESt mit Kinderfreibetrag (§ 51a EStG)
     if (Math.abs(neu - kist) < 0.005) { kist = neu; break; }
     kist = neu;
   }
-  const soliSchuld = soli(year, est, true);
+  const prog = progMit;
+  const ersparnis = estOhne - estMit;
+  const freibetragGuenstiger = freibetrag > 0 && ersparnis > kindergeld;
+  const est = freibetragGuenstiger ? estMit + kindergeld : estOhne;
+  const soliSchuld = soli(year, estMit, true);
   const geschuldet = cents(est + soliSchuld + kist);
   const gezahlt = cents(persons.reduce((sum, x) => sum + Math.round(x.lohnsteuer || 0) + (x.soli || 0) + (x.kirchensteuer || 0), 0));
   return {
     werbungskosten: wk, vorsorge: { altersvorsorge, sonstige, basisNetto, summe: vorsorgeSumme }, einkuenfte,
     sonderausgabenPauschale: pausch, zvE, tarifSteuer: prog.steuer, progressionsSatz: prog.satz, ermaessigung: erm,
+    kinder: { anzahl: n, monate, freibetrag, kindergeld, ersparnis, freibetragGuenstiger, betreuung },
     einkommensteuer: est, soli: soliSchuld, kirchensteuer: kist, geschuldet, gezahlt, erstattung: cents(gezahlt - geschuldet), warnings: [],
   };
 }

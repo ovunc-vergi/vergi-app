@@ -151,4 +151,29 @@ check("Zusammenveranlagung mit Kirchensteuer: Kirchensteuer > 0, zvE sinkt, ESt 
   assert.equal(k.sonderausgabenPauschale, Math.max(72, k.kirchensteuer));
 });
 
+const mitKind = (extra) => estimateJoint({ year: 2025, a: { ...A21, brutto: 60000, lohnsteuer: 9000, soli: 0, rvAN: 5580, rvAG: 5580, kv: 4500, kvAGZuschuss: 4000, pv: 1100, pvAGZuschuss: 900, av: 780, commuteKm: 0 }, b: { ...B21, brutto: 30000, lohnsteuer: 2500, soli: 0, rvAN: 2790, rvAG: 2790, kv: 2250, kvAGZuschuss: 2000, pv: 550, pvAGZuschuss: 450, av: 390, commuteKm: 0 }, ...extra });
+check("Kinder: ohne Kinder unverändert, Kindergeld-Daten vorhanden", () => {
+  const a = mitKind({}), b = mitKind({ kinder: 0 });
+  assert.equal(a.einkommensteuer, b.einkommensteuer);
+  assert.equal(a.kinder.freibetrag, 0);
+});
+check("Kinder: Günstigerprüfung wählt das Günstigere, Soli/KiSt auf ESt mit Freibetrag", () => {
+  const o = mitKind({}), k = mitKind({ kinder: 2 });
+  assert.equal(k.kinder.freibetrag, 2 * 9600);
+  assert.equal(k.kinder.kindergeld, 2 * 12 * 255);
+  assert.ok(k.einkommensteuer <= o.einkommensteuer + k.kinder.kindergeld);
+  if (!k.kinder.freibetragGuenstiger) assert.equal(k.einkommensteuer, o.einkommensteuer);
+});
+check("Kinder: hohes Einkommen -> Kinderfreibetrag günstiger, Einkommensteuer enthält Kindergeld", () => {
+  const hoch = (extra) => estimateJoint({ year: 2025, a: { ...A21, brutto: 150000 }, b: { ...B21, brutto: 100000 }, ...extra });
+  const o = hoch({}), k = hoch({ kinder: 1 });
+  assert.equal(k.kinder.freibetragGuenstiger, true);
+  assert.ok(k.einkommensteuer < o.einkommensteuer);
+});
+check("Kinder: Betreuungskosten 2025 = 80 % bis 4.800, 2024 = 2/3 bis 4.000 je Kind", () => {
+  assert.equal(mitKind({ kinder: 1, betreuungskosten: 10000 }).kinder.betreuung, 4800);
+  const r24 = estimateJoint({ year: 2024, a: { ...A21 }, b: { ...B21 }, kinder: 1, betreuungskosten: 3000 });
+  assert.equal(r24.kinder.betreuung, 2000);
+});
+
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

@@ -45,15 +45,26 @@ const SHARED = [
   ["haushaltsnahe", "€", "Haushaltsnahe Dienstleistungen (§ 35a)", L("Ev hizmetleri (temizlik, bahçe vb.), işçilik + malzeme dahil toplam", "Household services (cleaning, garden etc.), total paid")],
   ["handwerker", "€", "Handwerkerleistungen (§ 35a)", L("Usta işçiliği (yalnızca işçilik kısmı, malzeme hariç)", "Craftsmen labour only (without materials)")],
 ];
+const KIDS = [
+  ["kinder", "Anzahl", "Anlage Kind: gemeinsame Kinder", L("Ortak çocuk sayısı (Kindergeld alınan)", "Number of joint children (receiving Kindergeld)"), false,
+    { tr: "Sadece ikinizin de çocuğu olan ve yıl boyunca Kindergeld alınan çocuklar. Yoksa boş bırak.", en: "Only children of both of you for whom Kindergeld was received. Leave empty if none.", de: "Nur gemeinsame Kinder mit Kindergeld. Leer lassen, wenn keine." }],
+  ["kinderMonate", "Monate", "Anlage Kind: Anspruchsmonate je Kind", L("Kaç ay Kindergeld alındı (her çocuk için aynı)", "Months of Kindergeld per child (same for each)"), false,
+    { tr: "Tüm yıl için 12. Çocuk yıl içinde doğduysa doğum ayından itibaren say. Boşsa 12 sayılır.", en: "12 for the full year. If born during the year, count from the birth month. Empty counts as 12.", de: "12 für das ganze Jahr. Bei Geburt im Jahr ab Geburtsmonat zählen. Leer gilt als 12." }],
+  ["betreuungskosten", "€", "Kinderbetreuungskosten (Rechnung, unbar bezahlt)", L("Kreş/bakım giderleri toplamı (faturalı, havale ile)", "Childcare costs total (invoiced, paid by transfer)"), false,
+    { tr: "14 yaşına kadar çocuklar için kreş, anaokulu, bakıcı. Nakit olmaz.", en: "Daycare, kindergarten, childminder for children under 14. Cash is not accepted.", de: "Kita, Kindergarten, Tagesmutter für Kinder unter 14. Barzahlung zählt nicht." }],
+];
 const F1P = F1.filter((f) => f[0] !== "lohnersatz");
 const F2P = F2.filter((f) => f[0] !== "spenden");
 const LOHNERSATZ = F1.find((f) => f[0] === "lohnersatz");
 const SPENDEN = F2.find((f) => f[0] === "spenden");
 const MORE = {
-  tr: { status: "Medeni durum", single: "Bekârım", married: "Evliyim, ortak beyan", pa: "1. kişi", pb: "2. kişi", sh: "Ortak giderler", shd: "Çift olarak ortak giriliyor. Boş bırakabilirsin.", scopeM: "Evliyim (ortak beyan), çocuğumuz yok", warnM: "Ortak beyan şimdilik çocuksuz çiftler için hesaplar.", personD: "Bu kişinin Lohnsteuerbescheinigung satırları ve kendi giderleri.", gain: "Ev/usta indirimi (§ 35a)", split: "Splittingtarif" },
-  en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing) and have no children", warnM: "Joint filing currently works for couples without children.", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
-  de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung) und haben keine Kinder", warnM: "Die Zusammenveranlagung rechnet derzeit für Paare ohne Kinder.", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
+  tr: { status: "Medeni durum", single: "Bekârım", married: "Evliyim, ortak beyan", pa: "1. kişi", pb: "2. kişi", sh: "Ortak giderler", shd: "Çift olarak ortak giriliyor. Boş bırakabilirsin.", scopeM: "Evliyim (ortak beyan). Çocuğumuz yok ya da ikimizin ortak çocuğu var", warnM: "Ortak beyan şimdilik yalnızca ikinizin ortak çocukları için hesaplar (tek ebeveyn ve üvey çocuk yok).", personD: "Bu kişinin Lohnsteuerbescheinigung satırları ve kendi giderleri.", gain: "Ev/usta indirimi (§ 35a)", split: "Splittingtarif" },
+  en: { status: "Marital status", single: "Single", married: "Married, joint filing", pa: "Person 1", pb: "Person 2", sh: "Shared items", shd: "Entered once for the couple. Leave empty if none.", scopeM: "We are married (joint filing). We have no children or only joint children", warnM: "Joint filing currently covers only children of both partners (no single-parent or step-child cases).", personD: "This person's wage statement lines and own expenses.", gain: "Household/craftsmen credit (§ 35a)", split: "Splitting tariff" },
+  de: { status: "Familienstand", single: "Ledig", married: "Verheiratet, Zusammenveranlagung", pa: "Person 1", pb: "Person 2", sh: "Gemeinsame Angaben", shd: "Wird einmal für das Paar eingegeben. Leer lassen, wenn nichts zutrifft.", scopeM: "Wir sind verheiratet (Zusammenveranlagung). Wir haben keine oder nur gemeinsame Kinder", warnM: "Die Zusammenveranlagung rechnet derzeit nur mit gemeinsamen Kindern beider Partner (keine Alleinerziehenden oder Stiefkinder).", personD: "Zeilen der Lohnsteuerbescheinigung und eigene Ausgaben dieser Person.", gain: "Steuerermäßigung § 35a", split: "Splittingtarif" },
 };
+MORE.tr.kfb = "Kinderfreibetrag uygulandı (Kindergeld'den avantajlı)"; MORE.tr.kgl = "Kindergeld daha avantajlı, Freibetrag uygulanmadı"; MORE.tr.betr = "Çocuk bakım gideri (Sonderausgabe)";
+MORE.en.kfb = "Child allowance applied (better than Kindergeld)"; MORE.en.kgl = "Kindergeld is better, allowance not applied"; MORE.en.betr = "Childcare costs (special expense)";
+MORE.de.kfb = "Kinderfreibetrag angesetzt (günstiger als Kindergeld)"; MORE.de.kgl = "Kindergeld günstiger, Freibetrag nicht angesetzt"; MORE.de.betr = "Kinderbetreuungskosten (Sonderausgabe)";
 for (const k of Object.keys(MORE)) Object.assign(T[k], MORE[k]);
 
 function num(v) {
@@ -88,7 +99,7 @@ export default function App() {
         [...F1, ...F2].forEach((f) => (i[f[0]] = num(v[f[0]])));
         return { r: estimate(i) };
       }
-      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church }), joint: true };
+      return { r: estimateJoint({ year, a: pick("a_", [...F1P, ...F2P]), b: pick("b_", [...F1P, ...F2P]), lohnersatz: num(v.lohnersatz), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, kinder: num(v.kinder), kinderMonate: num(v.kinderMonate) || 12, betreuungskosten: num(v.betreuungskosten) }), joint: true };
     } catch (e) {
       return { err: e.message };
     }
@@ -131,6 +142,8 @@ export default function App() {
       num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))],
       num(v.haushaltsnahe) > 0 && ["Mantelbogen", "Haushaltsnahe Dienstleistungen (§ 35a)", eur(num(v.haushaltsnahe))],
       num(v.handwerker) > 0 && ["Mantelbogen", "Handwerkerleistungen (§ 35a)", eur(num(v.handwerker))],
+      num(v.kinder) > 0 && ["Anlage Kind", `Kinder: ${num(v.kinder)} × ${num(v.kinderMonate) || 12} Monate (Kindergeld)`, eur(r.kinder.kindergeld)],
+      num(v.betreuungskosten) > 0 && num(v.kinder) > 0 && ["Anlage Kind", "Kinderbetreuungskosten (Rechnung, unbar)", eur(num(v.betreuungskosten))],
     ].filter(Boolean)
     : [...rowsOf("", r.werbungskosten, ""), num(v.spenden) > 0 && ["Mantelbogen", "Spenden", eur(num(v.spenden))]].filter(Boolean));
   const copy = async () => {
@@ -220,6 +233,8 @@ export default function App() {
               {field(LOHNERSATZ, "Z. " + LOHNERSATZ[1])}
               {field(SPENDEN, SPENDEN[1])}
               {SHARED.map((f) => field(f, f[1]))}
+              <div className="lab">Anlage Kind</div>
+              {KIDS.map((f) => field(f, f[1]))}
               <Nav back={() => setStage(2)} next={() => setStage(4)} nextLabel={t.refund + " →"} />
             </>
           )}
@@ -245,6 +260,8 @@ export default function App() {
               <div className="t"><span>= {t.zve}</span><span>{eur(r.zvE)}</span></div>
               {married && <div><span>{t.split}</span><span>×2</span></div>}
               {r.progressionsSatz && <div><span>Progressionsvorbehalt</span><span>{(r.progressionsSatz * 100).toFixed(2)} %</span></div>}
+              {r.kinder?.betreuung > 0 && <div><span>− {t.betr}</span><span>{eur(r.kinder.betreuung)}</span></div>}
+              {r.kinder?.anzahl > 0 && <div><span>{r.kinder.freibetragGuenstiger ? t.kfb : t.kgl}</span><span>{eur(r.kinder.freibetragGuenstiger ? r.kinder.freibetrag : r.kinder.kindergeld)}</span></div>}
               {r.ermaessigung > 0 && <div><span>− {t.gain}</span><span>{eur(r.ermaessigung)}</span></div>}
               <div><span>Einkommensteuer</span><span>{eur(r.einkommensteuer)}</span></div>
               <div><span>Solidaritätszuschlag</span><span>{eur(r.soli, 2)}</span></div>
