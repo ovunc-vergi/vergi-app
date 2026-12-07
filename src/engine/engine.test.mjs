@@ -268,4 +268,28 @@ check("Zusammenveranlagung: eine Person selbständig ohne Lohn", () => {
   assert.equal(r.einkuenfte[1], 25000);
 });
 
+check("Witwensplitting: Splittingtarif, Soli-Freigrenze doppelt, Pauschbetrag 36", () => {
+  const basis = { year: 2025, brutto: 70000, lohnsteuer: 11000, soli: 0, vorsorgeOverride: 8000 };
+  const grund = estimate(basis), split = estimate({ ...basis, splitting: true });
+  assert.equal(split.sonderausgabenPauschale, 36);
+  assert.equal(split.einkommensteuer, einkommensteuerSplitting(2025, split.zvE));
+  assert.ok(split.einkommensteuer < grund.einkommensteuer);
+});
+check("Kinder: Faktor je Kind (Stiefkind halber Freibetrag), Kindergeld-Anteil", () => {
+  const k = kinderRechnung(2025, { kinder: 2, kinderMonate: 12, faktor: [1, 0.5] });
+  assert.equal(k.freibetrag, 9600 + 4800);
+  assert.equal(k.kindergeld, 255 * 12 + 255 * 6);
+  assert.equal(k.kindergeldGesamt, 255 * 24);
+});
+check("Zusammenveranlagung mit Stiefkind: Vergleich Einzel entfällt, Freibetrag halbiert", () => {
+  const x = { ...A21, brutto: 150000, lohnsteuer: 40000, soli: 0 };
+  const y = { ...B21, brutto: 100000, lohnsteuer: 25000, soli: 0 };
+  const voll = vergleich({ year: 2025, a: x, b: y, kinder: 1 });
+  const halb = vergleich({ year: 2025, a: x, b: y, kinder: 1, kinderFaktor: [0.5] });
+  assert.equal(voll.joint.kinder.freibetrag, 9600);
+  assert.equal(halb.joint.kinder.freibetrag, 4800);
+  assert.equal(halb.separate, null);
+  assert.ok(voll.separate);
+});
+
 console.log(`\n${passed} bestanden, ${failed} fehlgeschlagen`);

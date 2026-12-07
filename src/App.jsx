@@ -91,6 +91,12 @@ MORE.tr.kfb = "Kinderfreibetrag uygulandı (Kindergeld'den avantajlı)"; MORE.tr
 MORE.en.kfb = "Child allowance applied (better than Kindergeld)"; MORE.en.kgl = "Kindergeld is better, allowance not applied"; MORE.en.betr = "Childcare costs (special expense)";
 MORE.de.kfb = "Kinderfreibetrag angesetzt (günstiger als Kindergeld)"; MORE.de.kgl = "Kindergeld günstiger, Freibetrag nicht angesetzt"; MORE.de.betr = "Kinderbetreuungskosten (Sonderausgabe)";
 for (const k of Object.keys(MORE)) Object.assign(T[k], MORE[k]);
+const NEW = {
+  tr: { single: "Bekâr / boşanmış", widow: "Dul (eşim geçen yıl öldü)", widowN: "Dul splitting'i (Gnadensplitting): eşinin ölüm yılından sonraki yıl için geçerli. Ölüm yılında 'Evli' seç ve eşinin ölüme kadarki gelirini gir.", widowK: "Dul kişi için Entlastungsbetrag bu sürümde hesaplanmıyor. Finanzamt ek olarak verebilir, gerçek iade biraz daha yüksek olabilir.", half: "Çocuk {i}: diğer biyolojik ebeveyn bizimle yaşamıyor (örn. üvey çocuk). Çocuk indirimi yarıya bölünür", scope: "Gelirim yalnızca maaş ve/veya serbest çalışmadan oluşuyor (kira, sermaye geliri, emekli maaşı, yurtdışı gelir yok)", scopeM: "İkimizin de geliri yalnızca maaş ve/veya serbest çalışmadan oluşuyor (kira, sermaye geliri, emekli maaşı, yurtdışı gelir yok)", warn: "Henüz desteklenmeyenler: kira ve sermaye geliri, emekli maaşı, yurtdışı gelir, engelli indirimi. Bunlar varsa sonuç eksik çıkar.", warnM: "Henüz desteklenmeyenler: kira ve sermaye geliri, emekli maaşı, yurtdışı gelir, engelli indirimi. Bunlar varsa sonuç eksik çıkar.", cmpNoStep: "Üvey çocuk varsa ortak/ayrı beyan karşılaştırması yapılmıyor." },
+  en: { single: "Single / divorced", widow: "Widowed (spouse died last year)", widowN: "Widow splitting (Gnadensplitting) applies to the year after your spouse's death. In the year of death choose 'Married' and enter income up to the date of death.", widowK: "The single-parent relief (Entlastungsbetrag) is not calculated for widowed people in this version. The Finanzamt may grant it in addition, so your real refund may be slightly higher.", half: "Child {i}: the other biological parent does not live with us (e.g. stepchild). Child allowance is split in half", scope: "My income is only salary and/or self-employment (no rental, capital income, pension or foreign income)", scopeM: "Both our incomes are only salary and/or self-employment (no rental, capital income, pension or foreign income)", warn: "Not supported yet: rental and capital income, pensions, foreign income, disability allowances. If you have these, the result is incomplete.", warnM: "Not supported yet: rental and capital income, pensions, foreign income, disability allowances. If you have these, the result is incomplete.", cmpNoStep: "The joint vs separate comparison is not shown when stepchildren are involved." },
+  de: { single: "Ledig / geschieden", widow: "Verwitwet (Partner im Vorjahr verstorben)", widowN: "Witwensplitting (Gnadensplitting) gilt für das Jahr nach dem Tod des Ehepartners. Im Sterbejahr bitte 'Verheiratet' wählen und das Einkommen bis zum Todestag eintragen.", widowK: "Der Entlastungsbetrag wird für Verwitwete in dieser Version nicht berechnet. Das Finanzamt kann ihn zusätzlich gewähren, die tatsächliche Erstattung kann also etwas höher sein.", half: "Kind {i}: der andere leibliche Elternteil lebt nicht bei uns (z. B. Stiefkind). Der Kinderfreibetrag wird halbiert", scope: "Mein Einkommen besteht nur aus Gehalt und/oder Selbständigkeit (keine Vermietung, Kapitalerträge, Rente oder Auslandseinkünfte)", scopeM: "Unser beider Einkommen besteht nur aus Gehalt und/oder Selbständigkeit (keine Vermietung, Kapitalerträge, Rente oder Auslandseinkünfte)", warn: "Noch nicht unterstützt: Miet- und Kapitaleinkünfte, Renten, Auslandseinkünfte, Behindertenpauschbetrag. Bei solchen Einkünften ist das Ergebnis unvollständig.", warnM: "Noch nicht unterstützt: Miet- und Kapitaleinkünfte, Renten, Auslandseinkünfte, Behindertenpauschbetrag. Bei solchen Einkünften ist das Ergebnis unvollständig.", cmpNoStep: "Der Vergleich Zusammen/Einzeln wird bei Stiefkindern nicht angezeigt." },
+};
+for (const k of Object.keys(NEW)) Object.assign(T[k], NEW[k]);
 T.uk = UK.ui; T.ar = AR.ui;
 
 function num(v) {
@@ -129,6 +135,7 @@ export default function App() {
   useEffect(() => { try { window.scrollTo({ top: 0 }); } catch {} }, [stage]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const married = status === "married";
+  const widow = status === "widowed";
   const emp = work !== "self";
   const sel = work !== "emp";
   const steps = married ? ["a", "b", "shared"] : [...(emp ? ["lst", "exp"] : []), ...(sel ? ["self"] : []), ...(emp ? [] : ["common"])];
@@ -139,6 +146,7 @@ export default function App() {
   const hint = (f) => (f[5] ? f[5][lang] ?? EXTRA[lang]?.hints?.[f[0]] ?? f[5].en : null);
   const kidMonths = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => { const m = num(v["km_" + k]); return v["km_" + k] === undefined || v["km_" + k] === "" ? 12 : Math.min(12, m); });
   const kidInput = () => ({ kinder: num(v.kinder), kinderMonate: kidMonths(), betreuungskosten: num(v.betreuungskosten) });
+  const kidFaktor = () => Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => (v["kh_" + k] === "1" && !fbAllein ? 0.5 : 1));
   const pick = (pre, list, withSelf) => { const o = {}; list.forEach((f) => (o[f[0]] = num(v[pre + f[0]]))); SELFKEYS.forEach((k) => (o[k] = withSelf ? num(v[pre + k]) : 0)); o.gewerbe = art === "gewerbe"; return o; };
 
   const out = useMemo(() => {
@@ -148,11 +156,11 @@ export default function App() {
         const i = { year, kirchensteuerSatz: church, gewerbe: art === "gewerbe" };
         [...F1, ...F2].forEach((f) => (i[f[0]] = emp || f[0] === "spenden" ? num(v[f[0]]) : 0));
         SELFKEYS.forEach((k) => (i[k] = sel ? num(v[k]) : 0));
-        Object.assign(i, kidInput(), { haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), alleinerziehend: allein && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein });
+        Object.assign(i, kidInput(), { haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), alleinerziehend: allein && !widow && num(v.kinder) > 0, kinderFreibetragAllein: fbAllein || widow, splitting: widow });
         return { r: estimate(i) };
       }
       const P = [...F1P, LOHNERSATZ, ...F2P];
-      const cmp = vergleich({ year, a: pick("a_", P, selfA), b: pick("b_", P, selfB), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput() });
+      const cmp = vergleich({ year, a: pick("a_", P, selfA), b: pick("b_", P, selfB), haushaltsnahe: num(v.haushaltsnahe), handwerker: num(v.handwerker), spenden: num(v.spenden), kirchensteuerSatz: church, ...kidInput(), kinderFaktor: kidFaktor() });
       return { r: cmp.joint, cmp, joint: true };
     } catch (e) {
       return { err: e.message };
@@ -250,8 +258,15 @@ export default function App() {
           </span>
         </label>
       ))}
+      {!showSingle && Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }, (_, k) => (
+        <label className="chk" key={"kh" + k}><input type="checkbox" checked={v["kh_" + k] === "1"} onChange={(e) => setV({ ...v, ["kh_" + k]: e.target.checked ? "1" : "" })} /><span>{t.half.replace("{i}", k + 1)}</span></label>
+      ))}
       {KIDS.slice(1).map((f) => field(f, f[1]))}
-      {showSingle && num(v.kinder) > 0 && (
+      {!showSingle && Array.from({ length: Math.min(8, Math.floor(num(v.kinder))) }).some((_, k) => v["kh_" + k] === "1") && (
+        <label className="chk"><input type="checkbox" checked={fbAllein} onChange={(e) => setFbAllein(e.target.checked)} /><span>{t.fa}</span></label>
+      )}
+      {showSingle && widow && num(v.kinder) > 0 && <p className="note">{t.widowK}</p>}
+      {(showSingle ? !widow : false) && num(v.kinder) > 0 && (
         <>
           <label className="chk"><input type="checkbox" checked={allein} onChange={(e) => setAllein(e.target.checked)} /><span>{t.al}</span></label>
           <label className="chk"><input type="checkbox" checked={fbAllein} onChange={(e) => setFbAllein(e.target.checked)} /><span>{t.fa}</span></label>
@@ -297,7 +312,8 @@ export default function App() {
           <div className="lab">{t.year}</div>
           {pills(YEARS.map((y) => [y, y]), year, setYear)}
           <div className="lab">{t.status}</div>
-          {pills([["single", t.single], ["married", t.married]], status, (k) => { setStatus(k); setOk(false); })}
+          {pills([["single", t.single], ["married", t.married], ["widowed", t.widow]], status, (k) => { setStatus(k); setOk(false); })}
+          {widow && <p className="note">{t.widowN}</p>}
           {!married && (
             <>
               <div className="lab">{t.work}</div>
@@ -407,7 +423,8 @@ export default function App() {
             {r.warnings.map((w) => <div className="warn" key={w}>{w}</div>)}
             {gwWarn && <div className="warn">{t.gwWarn}</div>}
           </div>
-          {out.cmp && (
+          {out.cmp && !out.cmp.separate && num(v.kinder) > 0 && <div className="warn" style={{ marginBottom: 16 }}>{t.cmpNoStep}</div>}
+          {out.cmp?.separate && (
             <div className="card" style={{ marginBottom: 16 }}>
               <h2>{t.cmpT}</h2>
               <div className="receipt" style={{ marginTop: 10 }}>

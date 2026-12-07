@@ -85,17 +85,19 @@ export function vorsorge(year, i) {
 
 
 // --- Kinder -------------------------------------------------------------
-// monate: Zahl (für alle Kinder gleich) oder Liste je Kind. faktor: 1 (beide Eltern / Freibetrag allein) oder 0.5 (Elternteil allein veranlagt)
+// monate: Zahl (für alle Kinder gleich) oder Liste je Kind. faktor: Zahl oder Liste je Kind: 1 (voller Freibetrag) oder 0.5 (halber Freibetrag)
 export function kinderRechnung(year, { kinder = 0, kinderMonate = 12, faktor = 1, betreuungskosten = 0 } = {}) {
   const p = params(year);
   const n = Math.max(0, Math.floor(kinder));
   const cl = (m) => Math.min(12, Math.max(0, Math.floor(m ?? 12)));
   const arr = Array.from({ length: n }, (_, k) => cl(Array.isArray(kinderMonate) ? (kinderMonate[k] ?? 12) : kinderMonate));
   const kfb = n ? need(p, "kinderfreibetrag", year) : 0;
-  const freibetrag = Math.floor(arr.reduce((x, m) => x + (m * kfb) / 12, 0) * faktor);
+  const fk = (k) => (Array.isArray(faktor) ? faktor[k] ?? 1 : faktor);
+  const freibetrag = Math.floor(arr.reduce((x, m, k) => x + ((m * kfb) / 12) * fk(k), 0));
   const kindergeldGesamt = arr.reduce((x, m, k) => x + p.kindergeld[Math.min(k, 3)] * m, 0);
+  const kindergeldAnteil = arr.reduce((x, m, k) => x + p.kindergeld[Math.min(k, 3)] * m * fk(k), 0);
   const betreuung = n ? Math.floor(Math.min(betreuungskosten * p.betreuungSatz, p.betreuungMax * n)) : 0;
-  return { anzahl: n, monate: arr, freibetrag, kindergeld: kindergeldGesamt * faktor, kindergeldGesamt, betreuung };
+  return { anzahl: n, monate: arr, freibetrag, kindergeld: kindergeldAnteil, kindergeldGesamt, betreuung };
 }
 
 // Entlastungsbetrag für Alleinerziehende (§ 24b EStG), Steuerklasse II
@@ -105,7 +107,7 @@ export function entlastungsbetrag(year, anzahl, monate = 12) {
   return Math.floor(((need(p, "entlastungsbetrag", year) + 240 * (anzahl - 1)) * Math.min(12, monate)) / 12);
 }
 
-// Steuerklasse I oder II (Alleinerziehende) / Grundtarif. kirchensteuerSatz: 0 | 0.08 | 0.09
+// Steuerklasse I oder II (Alleinerziehende) / Grundtarif; splitting: true = Witwensplitting (§ 32a Abs. 6 Nr. 1 EStG). kirchensteuerSatz: 0 | 0.08 | 0.09
 export function estimate(i) {
   const p = params(i.year);
   const wk = werbungskosten(i.year, i);
@@ -120,8 +122,8 @@ export function estimate(i) {
   for (let n = 0; n < 25; n++) {
     pausch = Math.max(p.sonderausgabenPauschbetrag, kist + (i.spenden || 0));
     zvE = Math.max(0, Math.floor((i.brutto || 0) - wkAnsatz(i, wk) + sb.gewinn - entl - vorsorgeAnsatz - pausch - kd.betreuung));
-    const ohne = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, false);
-    const mit = kd.freibetrag ? steuerMitProgression(i.year, Math.max(0, zvE - kd.freibetrag), i.lohnersatz || 0, false) : ohne;
+    const ohne = steuerMitProgression(i.year, zvE, i.lohnersatz || 0, !!i.splitting);
+    const mit = kd.freibetrag ? steuerMitProgression(i.year, Math.max(0, zvE - kd.freibetrag), i.lohnersatz || 0, !!i.splitting) : ohne;
     const erm = ermaessigung35a(i.haushaltsnahe || 0, i.handwerker || 0, i.capFaktor35a ?? 1);
     estOhne = Math.max(0, ohne.steuer - Math.floor(Math.min(erm, ohne.steuer))); estMit = Math.max(0, mit.steuer - Math.floor(Math.min(erm, mit.steuer))); satzProg = mit.satz;
     const neu = cents(estMit * satz); // Kirchensteuer/Soli immer auf ESt mit Kinderfreibetrag
@@ -130,7 +132,7 @@ export function estimate(i) {
   }
   const freibetragGuenstiger = kd.freibetrag > 0 && estOhne - estMit > kd.kindergeld;
   const est = freibetragGuenstiger ? estMit + Math.floor(kd.kindergeld) : estOhne;
-  const soliSchuld = soli(i.year, estMit);
+  const soliSchuld = soli(i.year, estMit, !!i.splitting);
   const geschuldet = cents(est + soliSchuld + kist);
   const gezahlt = cents(Math.round(i.lohnsteuer || 0) + (i.soli || 0) + (i.kirchensteuer || 0) + (i.vorauszahlungen || 0));
 
@@ -167,7 +169,7 @@ export function ermaessigung35a(haushaltsnah = 0, handwerker = 0, capFaktor = 1)
 
 // Zusammenveranlagung (Splittingtarif), kinderlos. kirchensteuerSatz: 0 | 0.08 | 0.09. Gemeinsame Kinder (Günstigerprüfung Kindergeld/Kinderfreibetrag).
 // a / b: je Person Lohnsteuerbescheinigung-Felder + Werbungskosten-Felder (siehe estimate).
-export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0, kirchensteuerSatz = 0, kinder = 0, kinderMonate = 12, betreuungskosten = 0 }) {
+export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, handwerker = 0, spenden = 0, kirchensteuerSatz = 0, kinder = 0, kinderMonate = 12, betreuungskosten = 0, kinderFaktor = 1 }) {
   const p = params(year);
   const persons = [a, b];
   const wk = persons.map((x) => werbungskosten(year, x));
@@ -182,7 +184,7 @@ export function estimateJoint({ year, a, b, lohnersatz = 0, haushaltsnahe = 0, h
   const sonstige = Math.max(Math.min(basisNetto + alv, cap), basisNetto);
   const vorsorgeSumme = altersvorsorge + sonstige;
   const einkSumme = einkuenfte[0] + einkuenfte[1];
-  const kd = kinderRechnung(year, { kinder, kinderMonate, faktor: 1, betreuungskosten });
+  const kd = kinderRechnung(year, { kinder, kinderMonate, faktor: kinderFaktor, betreuungskosten });
   const { freibetrag, kindergeld, betreuung } = kd;
   let kist = 0, pausch = 0, zvE = 0, estOhne = 0, estMit = 0, progMit, erm;
   for (let it = 0; it < 25; it++) {
@@ -226,6 +228,7 @@ export function estimateSeparate({ year, a, b, haushaltsnahe = 0, handwerker = 0
 // Ortak vs. ayrı: positive vorteil = Zusammenveranlagung besser
 export function vergleich(input) {
   const joint = estimateJoint({ ...input, lohnersatz: (input.a.lohnersatz || 0) + (input.b.lohnersatz || 0) });
+  if (Array.isArray(input.kinderFaktor) && input.kinderFaktor.some((f) => f !== 1)) return { joint, separate: null, vorteil: 0, besser: null }; // Stiefkinder: Einzelveranlagung nicht vergleichbar
   const separate = estimateSeparate(input);
   const vorteil = cents(joint.erstattung - separate.erstattung);
   return { joint, separate, vorteil, besser: vorteil > 0 ? "zusammen" : vorteil < 0 ? "einzeln" : "gleich" };
